@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CalendarDays,
   Loader2,
+  Pencil,
   UserRound,
 } from "lucide-react";
 import { getFotos, getReportes } from "@/services/reporte";
@@ -15,6 +16,7 @@ import { formatearFecha } from "@/lib/format";
 import { EstadoBadge } from "./EstadoBadge";
 import { FotosUpload } from "./FotosUpload";
 import { GaleriaFotos } from "./GaleriaFotos";
+import { ReporteFormulario } from "./ReporteFormulario";
 import type { FotoReporte, Reporte } from "@/types";
 
 interface DatosCargados {
@@ -33,6 +35,7 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
   const { obraActiva } = useObra();
   const { rol } = useSupabaseSession();
   const [datos, setDatos] = useState<DatosCargados | null>(null);
+  const [editando, setEditando] = useState(false);
 
   const idObra = obraActiva?.id_obra ?? null;
 
@@ -95,6 +98,7 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
 
   const esSupervisor = rol === "Supervisor";
   const reporteValidado = reporte?.estado === "Validado";
+  const puedeEditar = esSupervisor && !reporteValidado;
 
   if (!obraActiva) {
     return <SinObraSeleccionada />;
@@ -132,7 +136,19 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Detalle del reporte
           </h1>
-          <EstadoBadge estado={reporte.estado} />
+          <div className="flex items-center gap-2">
+            {puedeEditar ? (
+              <button
+                type="button"
+                onClick={() => setEditando(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Editar reporte
+              </button>
+            ) : null}
+            <EstadoBadge estado={reporte.estado} />
+          </div>
         </div>
 
         <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -216,7 +232,7 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         </div>
       </section>
 
-      {esSupervisor && !reporteValidado ? (
+      {puedeEditar ? (
         <FotosUpload
           idObra={obraActiva.id_obra}
           idReporte={reporte.id_reporte}
@@ -226,6 +242,21 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
               if (!prev || prev.idReporte !== reporte.id_reporte) return prev;
               return { ...prev, fotos: [...prev.fotos, ...nuevas] };
             });
+          }}
+        />
+      ) : null}
+
+      {editando && reporte ? (
+        <ReporteFormulario
+          idObra={obraActiva.id_obra}
+          reporteInicial={reporte}
+          onCerrar={() => setEditando(false)}
+          onCreado={(actualizado) => {
+            setDatos((prev) => {
+              if (!prev || prev.idReporte !== actualizado.id_reporte) return prev;
+              return { ...prev, reporte: actualizado };
+            });
+            setEditando(false);
           }}
         />
       ) : null}

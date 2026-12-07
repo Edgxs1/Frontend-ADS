@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { crearReporte, subirFotos } from "@/services/reporte";
+import { actualizarReporte, crearReporte, subirFotos } from "@/services/reporte";
 import { getRecursosPorObra, type RecursoCatalogoObra } from "@/services/recurso";
 import { getCatalogosPorObra } from "@/services/catalogo";
 import type { CrearReporteInput, Reporte } from "@/types";
@@ -151,12 +151,14 @@ interface ReporteFormularioProps {
   idObra: string;
   onCreado: (reporte: Reporte) => void;
   onCerrar: () => void;
+  reporteInicial?: Reporte | null;
 }
 
 export function ReporteFormulario({
   idObra,
   onCreado,
   onCerrar,
+  reporteInicial,
 }: ReporteFormularioProps) {
   const router = useRouter();
   const {
@@ -233,14 +235,42 @@ export function ReporteFormulario({
     getRecursosPorObra(idObra)
       .then((recursos: RecursoCatalogoObra[]) => {
         if (!activo) return;
-        const filas = recursos.map((recurso) => ({
-          id_recurso: recurso.id_recurso,
-          tipo: recurso.tipo,
-          descripcion: recurso.descripcion,
-          cantidad: 0,
-          cantidad_activa: 0,
-          cantidad_inactiva: 0,
-        }));
+        const existentes = Array.isArray(reporteInicial?.recursos_utilizados)
+          ? (reporteInicial.recursos_utilizados as Record<string, unknown>[])
+          : [];
+        const porId = new Map(
+          existentes.map((r) => [String((r['id_recurso'] as string | undefined) ?? ''), r]),
+        );
+        const filas = recursos.map((recurso) => {
+          const prev = porId.get(recurso.id_recurso);
+          const tipo = (recurso.tipo ?? '').toString().toUpperCase();
+          const activa = Number((prev?.['cantidad_activa'] as number | undefined) ?? (prev?.['cantidad'] as number | undefined) ?? 0);
+          const inactiva = Number((prev?.['cantidad_inactiva'] as number | undefined) ?? 0);
+          return {
+            id_recurso: recurso.id_recurso,
+            tipo: recurso.tipo,
+            descripcion: recurso.descripcion,
+            cantidad: tipo === 'PERSONAL' ? activa : (prev ? activa + inactiva : 0),
+            cantidad_activa: prev ? activa : 0,
+            cantidad_inactiva: prev ? inactiva : 0,
+          };
+        });
+        // agrega recursos guardados que ya no estén en catálogo
+        for (const prev of existentes) {
+          const id = String((prev['id_recurso'] as string | undefined) ?? '');
+          if (!id || filas.some((f) => f.id_recurso === id)) continue;
+          const tipo = String((prev['tipo'] as string | undefined) ?? '').toUpperCase();
+          const activa = Number((prev['cantidad_activa'] as number | undefined) ?? (prev['cantidad'] as number | undefined) ?? 0);
+          const inactiva = Number((prev['cantidad_inactiva'] as number | undefined) ?? 0);
+          filas.push({
+            id_recurso: id,
+            tipo: (prev['tipo'] as string | null | undefined) ?? null,
+            descripcion: String((prev['descripcion'] as string | undefined) ?? ''),
+            cantidad: tipo === 'PERSONAL' ? activa : activa + inactiva,
+            cantidad_activa: activa,
+            cantidad_inactiva: inactiva,
+          });
+        }
         replaceRecursosTabla(filas);
       })
       .catch(() => {
@@ -251,7 +281,30 @@ export function ReporteFormulario({
     return () => {
       activo = false;
     };
-  }, [idObra, replaceRecursosTabla]);
+  }, [idObra, replaceRecursosTabla, reporteInicial]);
+
+  useEffect(() => {
+    if (!reporteInicial) return;
+    const r = reporteInicial;
+    // precarga campos simples y arreglos; recursos_tabla se sincroniza abajo
+    setValue('actividades_realizadas', r.actividades_realizadas ?? '');
+    setValue('notas_relevantes', r.notas_relevantes ?? '');
+    setValue('hora_lluvia', r.hora_lluvia == null ? '' : String(r.hora_lluvia));
+    setValue('tipo_dia', (r.tipo_dia ?? '') as FormValues['tipo_dia']);
+    setValue('estado_tiempo', (r.estado_tiempo ?? '') as FormValues['estado_tiempo']);
+    setValue('senalamiento_preventivo', (r.senalamiento_preventivo ?? '') as FormValues['senalamiento_preventivo']);
+    setValue('equipo_proteccion', (r.equipo_proteccion ?? '') as FormValues['equipo_proteccion']);
+    setValue('suministro_materiales', (r.suministro_materiales ?? '') as FormValues['suministro_materiales']);
+    setValue('estado_personal', (r.estado_personal ?? '') as FormValues['estado_personal']);
+    setValue('estado_maquinaria', (r.estado_maquinaria ?? '') as FormValues['estado_maquinaria']);
+    setValue('estado_equipo', (r.estado_equipo ?? '') as FormValues['estado_equipo']);
+    setValue('avance_general', Number(r.avance_general ?? 0));
+    setValue('fecha_estimada_conclusion', r.fecha_estimada_conclusion ?? '');
+    setValue('condicionantes', Array.isArray(r.condicionantes) ? r.condicionantes : []);
+    setValue('problematica', Array.isArray(r.problematica) ? r.problematica : []);
+    setValue('interferencias', Array.isArray(r.interferencias) ? r.interferencias : []);
+    setValue('conceptos_relevantes', Array.isArray(r.conceptos_relevantes) ? r.conceptos_relevantes : []);
+  }, [reporteInicial, setValue]);
 
   const quitarFoto = (id: string) => {
     const foto = fotos.find((item) => item.id === id);
@@ -284,12 +337,15 @@ export function ReporteFormulario({
       return;
     }
 
-    const candidatas = archivos.filter((archivo) =>
-      TIPOS_FOTO.includes(archivo.type),
-    );
-    const formatosInvalidos = archivos.filter(
-      (archivo) => !TIPOS_FOTO.includes(archivo.type),
-    );
+    const extensionesPermitidas = [".jpg", ".jpeg", ".png", ".webp"];
+    const esValida = (archivo: File) => {
+      const nombre = archivo.name.toLowerCase();
+      const extOk = extensionesPermitidas.some((ext) => nombre.endsWith(ext));
+      return TIPOS_FOTO.includes(archivo.type) && extOk;
+    };
+
+    const candidatas = archivos.filter(esValida);
+    const formatosInvalidos = archivos.filter((archivo) => !esValida(archivo));
 
     if (formatosInvalidos.length > 0) {
       setErrorFotos(
@@ -396,7 +452,9 @@ export function ReporteFormulario({
         conceptos_relevantes: valores.conceptos_relevantes ?? [],
         recursos_utilizados,
       };
-      const reporte = await crearReporte(idObra, payload);
+      const reporte = reporteInicial
+        ? await actualizarReporte(idObra, reporteInicial.id_reporte, payload)
+        : await crearReporte(idObra, payload);
       let falloFotos = false;
 
       if (fotos.length > 0) {
@@ -435,14 +493,14 @@ export function ReporteFormulario({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Crear reporte diario"
+        aria-label={reporteInicial ? "Editar reporte diario" : "Crear reporte diario"}
         className="max-h-[95dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold text-slate-900">Crear reporte diario</h2>
+            <h2 className="font-semibold text-slate-900">{reporteInicial ? 'Editar reporte diario' : 'Crear reporte diario'}</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Registra las condiciones y el avance de la jornada.
+              {reporteInicial ? 'Actualiza la información del reporte reabierto.' : 'Registra las condiciones y el avance de la jornada.'}
             </p>
           </div>
           <button
@@ -717,7 +775,7 @@ export function ReporteFormulario({
             <input
               ref={inputFotos}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
               multiple
               disabled={isSubmitting}
               onChange={seleccionarFotos}

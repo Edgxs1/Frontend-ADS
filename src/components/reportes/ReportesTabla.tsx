@@ -23,14 +23,14 @@ export function ReportesTabla({
   onActualizado,
 }: ReportesTablaProps) {
   const [cambiando, setCambiando] = useState<string | null>(null);
-  const [errorId, setErrorId] = useState<string | null>(null);
+  const [errorAccion, setErrorAccion] = useState<{ id: string; mensaje: string } | null>(null);
 
   const handleCambiarEstado = async (
     reporte: Reporte,
     estado: "Validado" | "Por revisar",
   ) => {
     setCambiando(reporte.id_reporte);
-    setErrorId(null);
+    setErrorAccion(null);
 
     try {
       const actualizado = await cambiarEstadoReporte(
@@ -40,11 +40,13 @@ export function ReportesTabla({
       );
       onActualizado(actualizado);
     } catch (err) {
-      setErrorId(
-        err instanceof Error
-          ? err.message
-          : "No se pudo cambiar el estado del reporte.",
-      );
+      setErrorAccion({
+        id: reporte.id_reporte,
+        mensaje:
+          err instanceof Error
+            ? err.message
+            : "No se pudo cambiar el estado del reporte.",
+      });
     } finally {
       setCambiando(null);
     }
@@ -169,9 +171,9 @@ export function ReportesTabla({
                       </Link>
                     </div>
 
-                    {errorId === reporte.id_reporte ? (
+                    {errorAccion?.id === reporte.id_reporte ? (
                       <p className="mt-2 text-right text-xs text-red-600">
-                        {errorId}
+                        {errorAccion.mensaje}
                       </p>
                     ) : null}
                   </td>

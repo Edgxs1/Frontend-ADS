@@ -72,6 +72,8 @@ export interface Reporte {
   avance_general: number | null;
   fecha_estimada_conclusion: string | null;
   creador_correo: string | null;
+  reabierto_por?: string | null;
+  reabierto_at?: string | null;
 }
 
 export interface FotoReporte {

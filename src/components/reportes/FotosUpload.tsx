@@ -8,6 +8,9 @@ import type { FotoReporte } from "@/types";
 const MAX_FOTOS = 6;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_MB = 5;
+const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+const EXTENSIONES = [".jpg", ".jpeg", ".png", ".webp"];
+const MENSAJE_TIPO = "Formato de imagen no permitido. Únicamente se aceptan imágenes JPEG, PNG o WEBP.";
 
 interface FotosUploadProps {
   idObra: string;
@@ -33,6 +36,17 @@ export function FotosUpload({
       const lista = Array.from(archivos);
 
       if (lista.length === 0) {
+        return;
+      }
+
+      const invalidos = lista.filter((file) => {
+        const nombre = file.name.toLowerCase();
+        const extOk = EXTENSIONES.some((ext) => nombre.endsWith(ext));
+        return !TIPOS_FOTO.includes(file.type) || !extOk;
+      });
+      if (invalidos.length > 0) {
+        setError(MENSAJE_TIPO);
+        if (inputRef.current) inputRef.current.value = "";
         return;
       }
 
@@ -88,7 +102,7 @@ export function FotosUpload({
         ref={inputRef}
         type="file"
         multiple
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         disabled={subiendo || restantes <= 0}
         onChange={(evento) => {
           if (evento.target.files) {
