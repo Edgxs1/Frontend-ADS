@@ -53,6 +53,7 @@ export interface Reporte {
   id_creador: string;
   estado: EstadoReporte;
   created_at: string;
+  fecha_reporte: string;
   condicionantes: ReporteCondicionante[] | null;
   problematica: ReporteProblematica[] | null;
   interferencias: ReporteInterferencia[] | null;
@@ -83,6 +84,7 @@ export interface FotoReporte {
 }
 
 export interface CrearReporteInput {
+  fecha_reporte: string;
   actividades_realizadas?: string | null;
   notas_relevantes?: string | null;
   hora_lluvia?: number | null;

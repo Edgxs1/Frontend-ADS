@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { actualizarReporte, crearReporte, subirFotos } from "@/services/reporte";
 import { getRecursosPorObra, type RecursoCatalogoObra } from "@/services/recurso";
 import { getCatalogosPorObra } from "@/services/catalogo";
+import { getContrato } from "@/services/contrato";
+import { mensajeTextoInvalido } from "@/lib/validacion-texto";
 import type { CrearReporteInput, Reporte } from "@/types";
 import type {
   EstadoEPP,
@@ -90,8 +92,9 @@ const esquemaRecursoUtilizado = z.record(
 );
 
 const esquemaReporte = z.object({
-  actividades_realizadas: z.string().optional().or(z.literal("")),
-  notas_relevantes: z.string().optional().or(z.literal("")),
+  fecha_reporte: z.string().min(1, "Requerida"),
+  actividades_realizadas: z.string().trim().min(10, "Mínimo 10 caracteres"),
+  notas_relevantes: z.string().trim().optional().or(z.literal("")),
   hora_lluvia: z.string().optional().or(z.literal("")),
   tipo_dia: z.string().optional().or(z.literal("")),
   estado_tiempo: z.string().optional().or(z.literal("")),
@@ -101,7 +104,7 @@ const esquemaReporte = z.object({
   estado_personal: z.string().optional().or(z.literal("")),
   estado_maquinaria: z.string().optional().or(z.literal("")),
   estado_equipo: z.string().optional().or(z.literal("")),
-  avance_general: z.coerce.number(),
+  avance_general: z.coerce.number().min(0, "No puede ser negativo").max(100, "No puede ser mayor a 100"),
   fecha_estimada_conclusion: z.string().min(1, "Requerida"),
   condicionantes: z.array(esquemaCondicionante).default([]),
   problematica: z.array(esquemaProblematica).default([]),
@@ -114,9 +117,9 @@ const esquemaReporte = z.object({
         id_recurso: z.string(),
         tipo: z.string().nullable().optional(),
         descripcion: z.string(),
-        cantidad: z.coerce.number().optional(),
-        cantidad_activa: z.coerce.number().optional(),
-        cantidad_inactiva: z.coerce.number().optional(),
+        cantidad: z.coerce.number().int().min(0).max(5000).optional(),
+        cantidad_activa: z.coerce.number().int().min(0).max(1000).optional(),
+        cantidad_inactiva: z.coerce.number().int().min(0).max(1000).optional(),
       }),
     )
     .default([]),
@@ -126,6 +129,7 @@ type FormInput = z.input<typeof esquemaReporte>;
 type FormValues = z.output<typeof esquemaReporte>;
 
 const VALORES_INICIALES: FormValues = {
+  fecha_reporte: new Date().toISOString().slice(0,10),
   actividades_realizadas: "",
   notas_relevantes: "",
   hora_lluvia: "",
@@ -165,7 +169,7 @@ export function ReporteFormulario({
     register,
     handleSubmit,
     control,
-    formState: { isSubmitting },
+    formState: { errors, isSubmitting },
     setValue,
   } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(esquemaReporte),
@@ -199,6 +203,11 @@ export function ReporteFormulario({
 
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [catalogoConceptos, setCatalogoConceptos] = useState<CatalogoConcepto[]>([]);
+  const [avanceAnterior, setAvanceAnterior] = useState<number | null>(null);
+  const [fechaConclusionAnterior, setFechaConclusionAnterior] = useState<string | null>(null);
+  const [acumuladoPrevioPorConcepto, setAcumuladoPrevioPorConcepto] = useState<Record<string, number>>({});
+  const [fechaInicioContrato, setFechaInicioContrato] = useState<string | null>(null);
+  const fechaHoyMx = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
   const [fotos, setFotos] = useState<FotoSeleccionada[]>([]);
   const [errorFotos, setErrorFotos] = useState<string | null>(null);
   const [avisoFotos, setAvisoFotos] = useState<string | null>(null);
@@ -229,6 +238,52 @@ export function ReporteFormulario({
       activo = false;
     };
   }, [idObra]);
+
+  useEffect(() => {
+    let activo = true;
+    getContrato(idObra)
+      .then((contrato) => {
+        if (activo) setFechaInicioContrato(contrato?.periodo_ejecucion_inicio ?? null);
+      })
+      .catch(() => {
+        if (activo) setFechaInicioContrato(null);
+      });
+    return () => { activo = false; };
+  }, [idObra]);
+
+  useEffect(() => {
+    let activo = true;
+    import("@/services/reporte").then(({ getReportes }) =>
+      getReportes(idObra).then((reportes) => {
+        if (!activo) return;
+        const ordenados = [...reportes].sort((a, b) => (a.fecha_reporte || a.created_at.slice(0,10)).localeCompare(b.fecha_reporte || b.created_at.slice(0,10)));
+        const actualFecha = reporteInicial?.fecha_reporte ?? null;
+        const actualId = reporteInicial?.id_reporte ?? null;
+        let previo: Reporte | null = null;
+        if (actualFecha) {
+          previo = [...ordenados].reverse().find((r) => r.id_reporte !== actualId && (r.fecha_reporte || r.created_at.slice(0,10)) < actualFecha) ?? null;
+        } else {
+          previo = ordenados.length > 0 ? ordenados[ordenados.length - 1] : null;
+        }
+        setAvanceAnterior(previo?.avance_general ?? null);
+        setFechaConclusionAnterior(previo?.fecha_estimada_conclusion ?? null);
+        const acumulados: Record<string, number> = {};
+        if (previo && Array.isArray(previo.conceptos_relevantes)) {
+          for (const c of previo.conceptos_relevantes) {
+            const item = c as Record<string, unknown>;
+            const key = String(item.id_concepto ?? item.clave ?? '').trim();
+            if (!key) continue;
+            const val = Number(item.cantidad_acumulada ?? 0);
+            if (Number.isFinite(val)) acumulados[key] = val;
+          }
+        }
+        setAcumuladoPrevioPorConcepto(acumulados);
+      }).catch(() => {
+        if (activo) { setAvanceAnterior(null); setFechaConclusionAnterior(null); setAcumuladoPrevioPorConcepto({}); }
+      })
+    );
+    return () => { activo = false; };
+  }, [idObra, reporteInicial]);
 
   useEffect(() => {
     let activo = true;
@@ -287,6 +342,7 @@ export function ReporteFormulario({
     if (!reporteInicial) return;
     const r = reporteInicial;
     // precarga campos simples y arreglos; recursos_tabla se sincroniza abajo
+    setValue('fecha_reporte', r.fecha_reporte ?? r.created_at?.slice(0,10) ?? '');
     setValue('actividades_realizadas', r.actividades_realizadas ?? '');
     setValue('notas_relevantes', r.notas_relevantes ?? '');
     setValue('hora_lluvia', r.hora_lluvia == null ? '' : String(r.hora_lluvia));
@@ -389,6 +445,7 @@ export function ReporteFormulario({
   };
 
   const recursosTabla = useWatch({ control, name: "recursos_tabla" });
+  const conceptosValores = useWatch({ control, name: "conceptos_relevantes" });
   const personal = (recursosTabla ?? []).filter(
     (recurso) => (recurso.tipo ?? "").toUpperCase() === "PERSONAL",
   );
@@ -402,17 +459,61 @@ export function ReporteFormulario({
   const onSubmit = handleSubmit(async (valores) => {
     setErrorServidor(null);
 
+    const errAct = mensajeTextoInvalido(valores.actividades_realizadas, 'Actividades realizadas', { requerido: true, minLen: 10, maxLen: 5000 });
+    if (errAct) { setErrorServidor(errAct); return; }
+    const errNotas = mensajeTextoInvalido(valores.notas_relevantes, 'Notas relevantes', { requerido: false, minLen: 5, maxLen: 3000 });
+    if (errNotas) { setErrorServidor(errNotas); return; }
+    // validaciones cruzadas mínimas en cliente (backend es autoridad)
+    const hora = valores.hora_lluvia === '' || valores.hora_lluvia == null ? 0 : Number(valores.hora_lluvia);
+    if (Number.isNaN(hora) || hora < 0 || hora > 24) { setErrorServidor('Las horas de lluvia deben estar entre 0 y 24.'); return; }
+    if (hora > 0 && valores.estado_tiempo === 'Soleado') { setErrorServidor('Si hay horas de lluvia, el estado del tiempo no puede ser Soleado.'); return; }
+    if (avanceAnterior !== null && Number(valores.avance_general) < avanceAnterior) { setErrorServidor(`El avance general no puede ser menor al reporte anterior (${avanceAnterior}%).`); return; }
+    const fRep = valores.fecha_reporte;
+    const fConc = valores.fecha_estimada_conclusion;
+    if (fConc < fRep) { setErrorServidor('La fecha estimada de conclusión no puede ser anterior a la fecha del reporte.'); return; }
+    if (fechaConclusionAnterior && fConc !== fechaConclusionAnterior && (valores.notas_relevantes ?? '').trim().length < 15) {
+      setErrorServidor('Debes justificar en notas relevantes (mínimo 15 caracteres) el cambio de fecha estimada de conclusión.');
+      return;
+    }
+    for (const c of (valores.conceptos_relevantes ?? [])) {
+      const clave = (c.clave ?? '').trim();
+      const acum = Number(c.cantidad_acumulada ?? 0);
+      const adic = Number(c.cantidad_adicional ?? 0);
+      const proj = Number(c.cantidad_proyecto ?? 0);
+      if (!clave) continue;
+      const prev = acumuladoPrevioPorConcepto[clave] ?? acumuladoPrevioPorConcepto[String((c as Record<string, unknown>).id_concepto ?? '')] ?? 0;
+      if (acum < prev) { setErrorServidor(`La cantidad acumulada de ${clave} no puede ser menor al reporte anterior (${prev}).`); return; }
+      if (proj > 0 && acum > proj) { setErrorServidor(`La cantidad acumulada de ${clave} no puede exceder la cantidad del proyecto (${proj}).`); return; }
+      if (adic > 0 && proj > 0 && acum < proj) { setErrorServidor(`La cantidad adicional de ${clave} solo aplica cuando ya se alcanzó la cantidad del proyecto.`); return; }
+      if (c.fecha_inicio && c.fecha_termino && c.fecha_inicio > c.fecha_termino) { setErrorServidor(`En ${clave}, la fecha de inicio no puede ser mayor a la fecha de término.`); return; }
+    }
+    for (const i of (valores.interferencias ?? [])) {
+      const status = (i.status ?? '').trim();
+      if (i.fecha_solucion && i.fecha && i.fecha_solucion < i.fecha) { setErrorServidor('La fecha de solución de una interferencia no puede ser menor a la fecha de la interferencia.'); return; }
+      if (status && status !== 'Solucionada' && i.fecha_solucion) { setErrorServidor('No debe capturar fecha de solución cuando la interferencia no está solucionada.'); return; }
+      if (status === 'Solucionada' && !i.fecha_solucion) { setErrorServidor('Debe indicar fecha de solución cuando la interferencia está solucionada.'); return; }
+      const msg = mensajeTextoInvalido(i.interferencia, 'Interferencia', { requerido: false, minLen: 5, maxLen: 1000 });
+      if (msg) { setErrorServidor(msg); return; }
+    }
+    for (const p of (valores.problematica ?? [])) {
+      const msg = mensajeTextoInvalido(p.problematica, 'Problemática', { requerido: false, minLen: 5, maxLen: 1000 });
+      if (msg) { setErrorServidor(msg); return; }
+      if ((p.status ?? '').trim().toLowerCase() === 'solucionado' && p.solucionado === false) { setErrorServidor('Estatus/solucionado de problemática es inconsistente.'); return; }
+    }
+
     try {
       const limpiar = <T,>(v: T | "" | undefined): T | undefined =>
         v === "" ? undefined : v;
       const recursos_utilizados = (valores.recursos_tabla ?? []).map((recurso) => {
         const tipo = (recurso.tipo ?? "").toString().toUpperCase();
         if (tipo === "PERSONAL") {
+          const cantidad = Number(recurso.cantidad ?? recurso.cantidad_activa ?? 0);
           return {
             id_recurso: recurso.id_recurso,
             tipo: recurso.tipo,
             descripcion: recurso.descripcion,
-            cantidad_activa: Number(recurso.cantidad ?? 0),
+            cantidad: cantidad,
+            cantidad_activa: cantidad,
             cantidad_inactiva: 0,
           };
         }
@@ -426,6 +527,7 @@ export function ReporteFormulario({
       });
 
       const payload: CrearReporteInput = {
+        fecha_reporte: valores.fecha_reporte,
         actividades_realizadas: limpiar(valores.actividades_realizadas),
         notas_relevantes: limpiar(valores.notas_relevantes),
         hora_lluvia:
@@ -522,6 +624,20 @@ export function ReporteFormulario({
 
           <section className="space-y-4">
             <h3 className="text-sm font-semibold text-slate-900">Actividades y avance</h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-slate-700">Fecha del reporte *</span>
+                <input
+                  type="date"
+                  min={fechaInicioContrato ?? undefined}
+                  max={fechaHoyMx}
+                  {...register("fecha_reporte")}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                />
+                {fechaInicioContrato ? <span className="mt-1 block text-xs text-slate-500">Dentro del contrato (desde {fechaInicioContrato}) y no futura.</span> : <span className="mt-1 block text-xs text-slate-500">No puede ser una fecha futura.</span>}
+                {errors.fecha_reporte ? <span className="mt-1 block text-xs text-red-600">{errors.fecha_reporte.message}</span> : null}
+              </label>
+            </div>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Actividades realizadas</span>
               <textarea
@@ -529,6 +645,7 @@ export function ReporteFormulario({
                 rows={3}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
               />
+              {errors.actividades_realizadas ? <span className="mt-1 block text-xs text-red-600">{errors.actividades_realizadas.message}</span> : null}
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Notas relevantes</span>
@@ -537,6 +654,7 @@ export function ReporteFormulario({
                 rows={2}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
               />
+              {errors.notas_relevantes ? <span className="mt-1 block text-xs text-red-600">{errors.notas_relevantes.message}</span> : null}
             </label>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <label className="block">
@@ -545,19 +663,25 @@ export function ReporteFormulario({
                   type="number"
                   step="0.01"
                   min={0}
+                  max={24}
                   {...register("hora_lluvia")}
                   placeholder="0"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
                 />
+                {errors.hora_lluvia ? <span className="mt-1 block text-xs text-red-600">{errors.hora_lluvia.message as string}</span> : null}
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-slate-700">Avance general (%)</span>
                 <input
                   type="number"
                   step="0.01"
+                  min={avanceAnterior ?? 0}
+                  max={100}
                   {...register("avance_general")}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
                 />
+                {avanceAnterior !== null ? <span className="mt-1 block text-xs text-slate-500">Avance anterior: {avanceAnterior}% (no puede ser menor).</span> : null}
+                {errors.avance_general ? <span className="mt-1 block text-xs text-red-600">{errors.avance_general.message}</span> : null}
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-slate-700">Fecha estimada de conclusión</span>
@@ -566,6 +690,8 @@ export function ReporteFormulario({
                   {...register("fecha_estimada_conclusion")}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
                 />
+                {fechaConclusionAnterior ? <span className="mt-1 block text-xs text-slate-500">Fecha de conclusión anterior: {fechaConclusionAnterior}. Si cambia, justifica en notas relevantes.</span> : <span className="mt-1 block text-xs text-slate-500">Si cambia respecto al reporte anterior/contrato, justifica en notas relevantes.</span>}
+                {errors.fecha_estimada_conclusion ? <span className="mt-1 block text-xs text-red-600">{errors.fecha_estimada_conclusion.message}</span> : null}
               </label>
             </div>
           </section>
@@ -643,7 +769,7 @@ export function ReporteFormulario({
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {personal.length === 0 ? <tr><td colSpan={2} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr> : personal.map((r)=>{
                         const g = (recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
-                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} {...register(`recursos_tabla.${g}.cantidad` as const)} className="w-32 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
+                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} step={1} {...register(`recursos_tabla.${g}.cantidad` as const)} className="w-32 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
                       })}
                     </tbody>
                   </table>
@@ -657,7 +783,7 @@ export function ReporteFormulario({
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {maquinaria.length===0?<tr><td colSpan={3} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr>:maquinaria.map((r)=>{
                         const g=(recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
-                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} {...register(`recursos_tabla.${g}.cantidad_activa` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td><td className="px-4 py-2"><input type="number" min={0} {...register(`recursos_tabla.${g}.cantidad_inactiva` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
+                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} step={1} {...register(`recursos_tabla.${g}.cantidad_activa` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td><td className="px-4 py-2"><input type="number" min={0} step={1} {...register(`recursos_tabla.${g}.cantidad_inactiva` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
                       })}
                     </tbody>
                   </table>
@@ -671,7 +797,7 @@ export function ReporteFormulario({
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {equipo.length===0?<tr><td colSpan={3} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr>:equipo.map((r)=>{
                         const g=(recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
-                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} {...register(`recursos_tabla.${g}.cantidad_activa` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td><td className="px-4 py-2"><input type="number" min={0} {...register(`recursos_tabla.${g}.cantidad_inactiva` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
+                        return <tr key={r.id_recurso}><td className="px-4 py-2 text-slate-700">{r.descripcion}</td><td className="px-4 py-2"><input type="number" min={0} step={1} {...register(`recursos_tabla.${g}.cantidad_activa` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td><td className="px-4 py-2"><input type="number" min={0} step={1} {...register(`recursos_tabla.${g}.cantidad_inactiva` as const)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm" /></td></tr>
                       })}
                     </tbody>
                   </table>
@@ -747,9 +873,12 @@ export function ReporteFormulario({
                       </td>
                       <td className="px-3 py-1"><input type="date" {...register(`conceptos_relevantes.${i}.fecha_inicio`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
                       <td className="px-3 py-1"><input type="date" {...register(`conceptos_relevantes.${i}.fecha_termino`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
-                      <td className="px-3 py-1"><input type="number" step="0.01" {...register(`conceptos_relevantes.${i}.cantidad_proyecto`)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
-                      <td className="px-3 py-1"><input type="number" step="0.01" {...register(`conceptos_relevantes.${i}.cantidad_acumulada`)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
-                      <td className="px-3 py-1"><input type="number" step="0.01" {...register(`conceptos_relevantes.${i}.cantidad_adicional`)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
+                      <td className="px-3 py-1"><input type="number" step="0.01" readOnly {...register(`conceptos_relevantes.${i}.cantidad_proyecto`)} className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-600" title="Cantidad de proyecto (solo lectura, tomada del catálogo)"/></td>
+                      <td className="px-3 py-1">
+                        <input type="number" step="0.01" min={0} {...register(`conceptos_relevantes.${i}.cantidad_acumulada`)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"/>
+                        {(() => { const clave = (conceptosValores?.[i]?.clave ?? '').trim(); const prev = clave ? (acumuladoPrevioPorConcepto[clave] ?? 0) : 0; return clave ? <div className="mt-1 text-[10px] text-slate-500">Previo: {prev}</div> : null; })()}
+                      </td>
+                      <td className="px-3 py-1"><input type="number" step="0.01" min={0} {...register(`conceptos_relevantes.${i}.cantidad_adicional`)} className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
                       <td className="px-3 py-1"><input {...register(`conceptos_relevantes.${i}.unidad`)} className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>
                       <td className="px-3 py-1"><button type="button" onClick={()=>removeConcepto(i)} className="text-slate-400 hover:text-red-500"><Trash2 className="h-4 w-4"/></button></td>
                     </tr>

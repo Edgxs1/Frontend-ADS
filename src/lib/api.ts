@@ -20,13 +20,14 @@ export async function apiFetch(
 
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
 
-  if (response.status === 403) {
+  if (response.status === 401 || response.status === 403) {
     const copia = response.clone();
     const body = (await copia.json().catch(() => null)) as
       | { error?: { details?: { code?: string } } }
       | null;
 
-    if (body?.error?.details?.code === "CUENTA_DESACTIVADA") {
+    const code = body?.error?.details?.code;
+    if (code === "CUENTA_DESACTIVADA" || code === "USUARIO_DESACTIVADO") {
       await supabase.auth.signOut().catch(() => undefined);
       if (typeof window !== "undefined") {
         window.location.replace("/login?motivo=desactivada");
