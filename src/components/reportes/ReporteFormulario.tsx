@@ -27,6 +27,7 @@ interface CatalogoConcepto {
   id_concepto: string;
   clave?: string;
   descripcion: string;
+  unidad_medida?: string;
   unidad?: string;
   precio_unitario?: number;
   cantidad?: number;
@@ -229,7 +230,17 @@ export function ReporteFormulario({
     let activo = true;
     getCatalogosPorObra(idObra)
       .then((data) => {
-        if (activo) setCatalogoConceptos(data);
+        if (activo) {
+          setCatalogoConceptos(
+            (data ?? []).map((concepto) => ({
+              ...concepto,
+              // El backend devuelve unidad_medida y cantidad (numeric como
+              // string en algunos payloads): normalizar para el formulario.
+              unidad: concepto.unidad_medida ?? "",
+              cantidad: Number(concepto.cantidad ?? 0),
+            })),
+          );
+        }
       })
       .catch(() => {
         if (activo) setCatalogoConceptos([]);
@@ -868,7 +879,7 @@ export function ReporteFormulario({
                         <input list="conceptos-list" {...registroConcepto} onChange={(evento)=>{
                           void registroConcepto.onChange(evento);
                           const concepto = catalogoConceptos.find((item)=>item.descripcion===evento.target.value);
-                          if(concepto){ setValue(`conceptos_relevantes.${i}.clave`, concepto.clave||""); setValue(`conceptos_relevantes.${i}.unidad`, concepto.unidad||""); }
+                          if(concepto){ setValue(`conceptos_relevantes.${i}.clave`, concepto.clave||""); setValue(`conceptos_relevantes.${i}.unidad`, concepto.unidad_medida||concepto.unidad||""); setValue(`conceptos_relevantes.${i}.cantidad_proyecto`, Number(concepto.cantidad ?? 0)); }
                         }} className="w-64 rounded-lg border border-slate-300 px-2 py-1 text-sm"/>
                       </td>
                       <td className="px-3 py-1"><input type="date" {...register(`conceptos_relevantes.${i}.fecha_inicio`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td>

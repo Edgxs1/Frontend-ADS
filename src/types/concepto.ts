@@ -21,6 +21,7 @@ export interface ConceptoConPartida extends Concepto {
   importe_anterior?: number;
   saldo_cantidad?: number;
   conteo_estimaciones?: number;
+  tiene_estimaciones?: boolean;
 }
 
 export interface CrearConceptoInput {

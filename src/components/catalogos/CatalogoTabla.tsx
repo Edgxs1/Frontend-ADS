@@ -112,9 +112,9 @@ export function CatalogoTabla({
                       </button>
                       <button
                         type="button"
-                        onClick={() => (concepto.conteo_estimaciones ?? 0) > 0 ? undefined : onEliminar?.(concepto)}
-                        disabled={(concepto.conteo_estimaciones ?? 0) > 0}
-                        title={(concepto.conteo_estimaciones ?? 0) > 0 ? `No se puede eliminar: usado en ${concepto.conteo_estimaciones} estimación(es)` : `Eliminar concepto ${concepto.clave}`}
+                        onClick={() => (concepto.conteo_estimaciones ?? 0) > 0 || concepto.tiene_estimaciones ? undefined : onEliminar?.(concepto)}
+                        disabled={(concepto.conteo_estimaciones ?? 0) > 0 || Boolean(concepto.tiene_estimaciones)}
+                        title={(concepto.conteo_estimaciones ?? 0) > 0 || concepto.tiene_estimaciones ? `Vinculado a estimación: no se puede eliminar (usado en ${concepto.conteo_estimaciones ?? 0} estimación(es))` : `Eliminar concepto ${concepto.clave}`}
                         className="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
                         aria-label={`Eliminar concepto ${concepto.clave}`}
                       >
