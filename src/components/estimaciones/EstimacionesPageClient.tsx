@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatearFecha } from "@/lib/format";
+import { formatearFecha, formatearMoneda } from "@/lib/format";
 import {
   MENSAJE_TRASLADO,
   diaDelMesActual,
@@ -39,13 +39,19 @@ import {
 } from "@/lib/ventanas-estimacion";
 import {
   cambiarEstadoEstimacion,
+  getControlEstimaciones,
   getEstimaciones,
 } from "@/services/estimacion";
-import type { EstadoEstimacion, Estimacion } from "@/types/estimacion";
+import type {
+  ControlEstimaciones,
+  EstadoEstimacion,
+  Estimacion,
+} from "@/types/estimacion";
 
 interface DatosCargados {
   idObra: string;
   estimaciones: Estimacion[];
+  control: ControlEstimaciones | null;
 }
 
 type Accion = "presentar" | "revisar";
@@ -68,9 +74,17 @@ export function EstimacionesPageClient() {
     let activo = true;
     const idSolicitada = idObra;
 
-    getEstimaciones(idSolicitada)
-      .then((estimaciones) => {
-        if (activo) setDatos({ idObra: idSolicitada, estimaciones });
+    const hoyCdMx = Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Mexico_City",
+    }).format(new Date());
+
+    Promise.all([
+      getEstimaciones(idSolicitada),
+      getControlEstimaciones(idSolicitada, hoyCdMx).catch(() => null),
+    ])
+      .then(([estimaciones, control]) => {
+        if (activo)
+          setDatos({ idObra: idSolicitada, estimaciones, control });
       })
       .catch((err: unknown) => {
         if (activo) {
@@ -100,7 +114,8 @@ export function EstimacionesPageClient() {
   const diaActual = diaDelMesActual();
   const esSuperintendente = rol === "Superintendente";
   const puedeCrear = esSuperintendente && ventanaPresentacion(diaActual);
-  const puedeEditar = esSuperintendente;
+  const puedeEditar = esSuperintendente && ventanaPresentacion(diaActual);
+  const controlDatos = datosValidos?.control ?? null;
   const puedePresentar =
     esSuperintendente && ventanaPresentacion(diaActual);
   const puedeRevisar = rol === "Supervisor" && ventanaRevision(diaActual);
@@ -185,6 +200,63 @@ export function EstimacionesPageClient() {
         </div>
       ) : null}
 
+      {controlDatos ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Saldo disponible tope 25% (Adicional/Extraordinaria)
+            </p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">
+              {formatearMoneda(controlDatos.disponible_tope_25 ?? null)}
+            </p>
+            <p className="text-sm text-slate-500">
+              Tope {formatearMoneda(controlDatos.tope_25 ?? null)} · Acumulado{" "}
+              {formatearMoneda(controlDatos.acumulado_tope_25 ?? null)} (incluye
+              adendas y no rechazadas)
+            </p>
+          </div>
+          <div
+            className={`rounded-xl border p-4 ${
+              Math.abs(
+                typeof controlDatos.desfase_fisico_financiero === "object" &&
+                controlDatos.desfase_fisico_financiero !== null
+                  ? ((controlDatos.desfase_fisico_financiero as { pp?: number }).pp ?? 0)
+                  : 0,
+              ) > 5
+                ? "border-amber-300 bg-amber-50"
+                : "border-slate-200 bg-white"
+            }`}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Indicador de desfase físico-financiero
+            </p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">
+              {typeof controlDatos.desfase_fisico_financiero === "object" &&
+              controlDatos.desfase_fisico_financiero !== null
+                ? `${formatearMoneda((controlDatos.desfase_fisico_financiero as { monto?: number }).monto ?? null)} (${((controlDatos.desfase_fisico_financiero as { pp?: number }).pp ?? 0).toFixed(2)} pp)`
+                : formatearMoneda(
+                    typeof controlDatos.desfase_fisico_financiero === "number"
+                      ? controlDatos.desfase_fisico_financiero
+                      : null,
+                  )}
+            </p>
+            <p className="text-sm text-slate-500">
+              Físico {formatearMoneda(
+                typeof controlDatos.avance_fisico_monetizado === "object"
+                  ? ((controlDatos.avance_fisico_monetizado as { monto?: number }).monto ?? null)
+                  : null,
+              )}{" "}
+              vs Financiero{" "}
+              {formatearMoneda(
+                typeof controlDatos.avance_financiero_cobrado === "object"
+                  ? ((controlDatos.avance_financiero_cobrado as { monto?: number }).monto ?? null)
+                  : null,
+              )}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       <Card className="overflow-hidden py-0">
         <CardHeader className="border-b border-slate-100 px-6 py-4">
           <CardTitle className="text-base">Listado de estimaciones</CardTitle>
@@ -218,6 +290,7 @@ export function EstimacionesPageClient() {
                   <TableHead>Periodo</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Desfase</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -240,6 +313,15 @@ export function EstimacionesPageClient() {
                       </TableCell>
                       <TableCell>
                         <EstadoEstimacionBadge estado={estimacion.estado} />
+                      </TableCell>
+                      <TableCell
+                        className={`text-right whitespace-nowrap ${
+                          (estimacion.desfase_fisico_financiero ?? 0) !== 0
+                            ? "font-medium text-amber-700"
+                            : "text-slate-600"
+                        }`}
+                      >
+                        {formatearMoneda(estimacion.desfase_fisico_financiero ?? null)}
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center justify-end gap-2">

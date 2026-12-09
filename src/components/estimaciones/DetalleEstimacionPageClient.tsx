@@ -11,7 +11,6 @@ import {
   Download,
   Loader2,
   Pencil,
-  Printer,
   Send,
   ShieldCheck,
   X,
@@ -30,11 +29,16 @@ import {
   ventanaPresentacion,
   ventanaRevision,
 } from "@/lib/ventanas-estimacion";
-import { cambiarEstadoEstimacion, getCaratulaOficial } from "@/services/estimacion";
+import {
+  cambiarEstadoEstimacion,
+  corregirEstatusEstimacion,
+  getCaratulaOficial,
+} from "@/services/estimacion";
 import { getCatalogosPorObra } from "@/services/catalogo";
 import { getContrato } from "@/services/contrato";
 import { obtenerPartidas } from "@/services/partida";
 import type { ContratoConContratista } from "@/types";
+import { ESTADOS_ESTIMACION } from "@/types/estimacion";
 import type {
   CaratulaOficial,
   EstadoEstimacion,
@@ -70,12 +74,20 @@ function agruparPorPartida(conceptos: EstimacionConcepto[]): ResumenPartida[] {
   const agrupadas = new Map<string, ResumenPartida>();
 
   for (const concepto of conceptos) {
-    const id = concepto.id_partida ?? "sin-partida";
+    const id = String(
+      concepto.partida_orden_historico ??
+        concepto.partida_clave_historico ??
+        concepto.id_partida ??
+        "sin-partida",
+    );
     const actual = agrupadas.get(id) ?? {
       id_partida: concepto.id_partida ?? null,
-      clave: concepto.partida_clave ?? "Sin partida",
+      clave:
+        concepto.partida_clave_historico ?? concepto.partida_clave ?? "Sin partida",
       descripcion:
-        concepto.partida_descripcion ?? "Conceptos sin partida asignada",
+        concepto.partida_nombre_historico ??
+        concepto.partida_descripcion ??
+        "Conceptos sin partida asignada",
       conceptos: 0,
       importe: 0,
     };
@@ -103,6 +115,11 @@ export function DetalleEstimacionPageClient() {
   const [accionEnCurso, setAccionEnCurso] = useState<EstadoEstimacion | null>(
     null,
   );
+  const [mostrarCorreccion, setMostrarCorreccion] = useState(false);
+  const [estadoDestino, setEstadoDestino] = useState<EstadoEstimacion>("Creada");
+  const [motivoCorreccion, setMotivoCorreccion] = useState("");
+  const [errorCorreccion, setErrorCorreccion] = useState<string | null>(null);
+  const [guardandoCorreccion, setGuardandoCorreccion] = useState(false);
   const [mostrarFirma, setMostrarFirma] = useState(false);
   const [passwordFirma, setPasswordFirma] = useState("");
   const [errorFirma, setErrorFirma] = useState<string | null>(null);
@@ -131,9 +148,10 @@ export function DetalleEstimacionPageClient() {
 
         const conceptos = caratula.conceptos.map((concepto) => {
           const catalogo = catalogoPorId.get(concepto.id_concepto);
-          const partida = catalogo
-            ? partidaPorId.get(catalogo.id_partida)
-            : undefined;
+          const partida =
+            catalogo && catalogo.id_partida
+              ? partidaPorId.get(catalogo.id_partida)
+              : undefined;
 
           return {
             ...concepto,
@@ -141,9 +159,16 @@ export function DetalleEstimacionPageClient() {
             descripcion: concepto.descripcion ?? catalogo?.descripcion ?? null,
             unidad_medida:
               concepto.unidad_medida ?? catalogo?.unidad_medida ?? null,
-            id_partida: catalogo?.id_partida ?? null,
-            partida_clave: partida?.clave ?? catalogo?.partida_clave ?? null,
-            partida_descripcion: partida?.descripcion ?? null,
+            id_partida: concepto.id_partida ?? catalogo?.id_partida ?? null,
+            partida_clave:
+              concepto.partida_clave_historico ??
+              partida?.clave ??
+              catalogo?.partida_clave ??
+              null,
+            partida_descripcion:
+              concepto.partida_nombre_historico ??
+              partida?.descripcion ??
+              null,
           };
         });
 
@@ -278,6 +303,52 @@ export function DetalleEstimacionPageClient() {
     await cambiarEstado("Rechazada");
   }, [cambiarEstado]);
 
+  const confirmarCorreccion = useCallback(async () => {
+    if (!idObra) return;
+    if (motivoCorreccion.trim().length < 10) {
+      setErrorCorreccion("El motivo debe tener al menos 10 caracteres.");
+      return;
+    }
+    setErrorCorreccion(null);
+    setAccionError(null);
+    setMensajeExito(null);
+    setGuardandoCorreccion(true);
+    try {
+      const actualizada = await corregirEstatusEstimacion(
+        idObra,
+        idEstimacion,
+        estadoDestino,
+        motivoCorreccion.trim(),
+      );
+      // Refresca el detalle completo (firmas/metadatos) tras la corrección
+      const fresca = await getCaratulaOficial(idObra, idEstimacion).catch(
+        () => null,
+      );
+      if (fresca) {
+        setDatos((prev) => (prev ? { ...prev, caratula: fresca } : prev));
+      } else {
+        actualizarEstimacion(actualizada);
+      }
+      setMensajeExito(
+        `Estatus corregido a "${estadoDestino}" correctamente.`,
+      );
+      setMostrarCorreccion(false);
+      setMotivoCorreccion("");
+    } catch (err) {
+      setErrorCorreccion(
+        err instanceof Error ? err.message : "No se pudo corregir el estatus.",
+      );
+    } finally {
+      setGuardandoCorreccion(false);
+    }
+  }, [
+    idObra,
+    idEstimacion,
+    estadoDestino,
+    motivoCorreccion,
+    actualizarEstimacion,
+  ]);
+
   const abrirFirma = useCallback(() => {
     setErrorFirma(null);
     setPasswordFirma("");
@@ -344,7 +415,68 @@ export function DetalleEstimacionPageClient() {
           onCambiarEstado={cambiarEstado}
           onAbrirFirma={abrirFirma}
           onRechazar={rechazar}
+          onAbrirCorreccion={() => {
+            setErrorCorreccion(null);
+            setEstadoDestino(datosValidos.caratula.estimacion.estado);
+            setMostrarCorreccion(true);
+          }}
         />
+      ) : null}
+
+      {mostrarCorreccion ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 print:hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Corregir estatus (Admin)"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-semibold text-slate-900">Corregir estatus (Admin)</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Corrección excepcional de estatus. Queda registrada con el motivo.
+                </p>
+              </div>
+              <button type="button" onClick={() => setMostrarCorreccion(false)} className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-slate-700">Estatus destino</span>
+                <select
+                  value={estadoDestino}
+                  onChange={(e) => setEstadoDestino(e.target.value as EstadoEstimacion)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                >
+                  {ESTADOS_ESTIMACION.map((estado) => (
+                    <option key={estado} value={estado}>{estado}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-slate-700">Motivo / Justificación</span>
+                <textarea
+                  value={motivoCorreccion}
+                  onChange={(e) => setMotivoCorreccion(e.target.value)}
+                  rows={4}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                  placeholder="Describe la justificación (mínimo 10 caracteres)"
+                />
+                <span className="mt-1 block text-xs text-slate-500">{motivoCorreccion.trim().length}/10 caracteres mínimos</span>
+              </label>
+              {errorCorreccion ? <p className="text-sm text-red-600">{errorCorreccion}</p> : null}
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setMostrarCorreccion(false)}>Cancelar</Button>
+                <Button type="button" onClick={confirmarCorreccion} disabled={guardandoCorreccion || motivoCorreccion.trim().length < 10} className="gap-2">
+                  {guardandoCorreccion ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                  Guardar corrección
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {mostrarFirma ? (
@@ -441,6 +573,7 @@ interface ContenidoDetalleProps {
   onCambiarEstado: (estado: EstadoEstimacion) => void;
   onAbrirFirma: () => void;
   onRechazar: () => void;
+  onAbrirCorreccion: () => void;
 }
 
 function ContenidoDetalle({
@@ -453,6 +586,7 @@ function ContenidoDetalle({
   onCambiarEstado,
   onAbrirFirma,
   onRechazar,
+  onAbrirCorreccion,
 }: ContenidoDetalleProps) {
   const { estimacion } = caratula;
   const tieneFirmas = Boolean(
@@ -471,7 +605,8 @@ function ContenidoDetalle({
     estimacion.estado === "Creada" || estimacion.estado === "Rechazada";
   const puedePresentar =
     esSuperintendente && estimacionEditable && ventanaPresentacion(diaActual);
-  const puedeEditar = esSuperintendente && estimacionEditable;
+  const puedeEditar =
+    esSuperintendente && estimacionEditable && ventanaPresentacion(diaActual);
   const puedeCompletarRevision =
     esSupervisor &&
     estimacion.estado === "Por revisar" &&
@@ -516,15 +651,17 @@ function ContenidoDetalle({
             resumenPartidas={resumenPartidas}
           />
 
-          <Button
-            type="button"
-            variant="outline"
-            className="gap-2"
-            onClick={() => window.print()}
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            Imprimir carátula
-          </Button>
+          {rol === "Administrador" ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2 border-amber-300 text-amber-800 hover:bg-amber-50"
+              onClick={onAbrirCorreccion}
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Corregir estatus (Admin)
+            </Button>
+          ) : null}
 
           <div className="flex flex-wrap justify-end gap-2">
             {puedeEditar ? (

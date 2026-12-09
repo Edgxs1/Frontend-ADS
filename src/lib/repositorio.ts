@@ -7,11 +7,9 @@ export const CARPETAS_REPOSITORIO = [
 
 export type CarpetaRepositorio = (typeof CARPETAS_REPOSITORIO)[number];
 
-export const CARPETA_POR_ROL: Record<string, CarpetaRepositorio> = {
-  Administrador: "Contrato y Anexos",
+export const CARPETA_POR_ROL: Partial<Record<string, CarpetaRepositorio>> = {
   Superintendente: "Documentos del Contratista",
   Supervisor: "Documentos de Supervisión",
-  Residente: "Actas y Cierres",
 };
 
 export function carpetaPermitidaPorRol(

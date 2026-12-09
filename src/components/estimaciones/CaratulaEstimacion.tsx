@@ -131,6 +131,10 @@ export function CaratulaEstimacion({
         <TablaDatos titulo="Estimación" datos={datos.estimacionDetalle} />
       </section>
 
+      <section className="mt-2 print:hidden">
+        <TablaDatos titulo="Avance Físico vs. Financiero" datos={datos.avanceComparativoDetalle} />
+      </section>
+
       <TablaFianzas fianzas={datos.fianzasDetalle} />
 
       <TablaDetalleConceptos grupos={datos.gruposConceptos} />
@@ -148,17 +152,24 @@ export function CaratulaEstimacion({
         />
       </section>
 
-      <footer className="caratula-firmas mt-6 grid grid-cols-1 gap-6 border-t-2 border-slate-800 pt-4 sm:grid-cols-3 print:grid-cols-3">
-        {datos.firmas.map((firma) => (
-          <BloqueFirma key={firma.accion} firma={firma} />
-        ))}
-      </footer>
-
-      <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[9px] text-slate-500">
-        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-        Los hashes SHA-256 impresos validan la autenticidad e integridad del
-        documento (RF3.8).
-      </p>
+      {datos.mostrarSellos ? (
+        <>
+          <footer className="caratula-firmas mt-6 grid grid-cols-1 gap-6 border-t-2 border-slate-800 pt-4 sm:grid-cols-3 print:grid-cols-3">
+            {datos.firmas.map((firma) => (
+              <BloqueFirma key={firma.accion} firma={firma} />
+            ))}
+          </footer>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[9px] text-slate-500">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+            Los hashes SHA-256 impresos validan la autenticidad e integridad del
+            documento (RF3.8).
+          </p>
+        </>
+      ) : (
+        <p className="mt-6 border-t-2 border-slate-800 pt-4 text-center text-[11px] font-semibold text-slate-700">
+          Documento preliminar sin firmas electrónicas — Carece de validez oficial hasta su aprobación y sellado digital
+        </p>
+      )}
     </article>
   );
 }
@@ -702,12 +713,26 @@ function BloqueFirma({ firma }: { firma: FirmaCaratula }) {
       <p className="text-[10px] uppercase tracking-wide text-slate-600">
         {firma.rol}
       </p>
-      {firma.hash ? (
-        <p className="mt-1 break-all border border-slate-300 bg-slate-50 px-1 py-0.5 font-mono text-[8px] leading-tight text-slate-500">
-          {firma.hash}
-        </p>
+      {firma.firmado ? (
+        <>
+          {firma.nombre ? (
+            <p className="mt-1 text-[10px] font-semibold text-slate-900">{firma.nombre}</p>
+          ) : null}
+          {firma.timestampFormateado ? (
+            <p className="mt-0.5 text-[8px] text-slate-500">{firma.timestampFormateado} (CDMX)</p>
+          ) : null}
+          <p className="mt-1 break-all border border-slate-300 bg-slate-50 px-1 py-0.5 font-mono text-[8px] leading-tight text-slate-500">
+            {firma.hash}
+          </p>
+          {firma.noCertificado ? (
+            <p className="mt-1 break-all text-[8px] text-slate-500">No. cert: {firma.noCertificado}</p>
+          ) : null}
+          {firma.cadenaOriginal ? (
+            <p className="mt-1 break-all text-[7px] leading-tight text-slate-400">Cadena: {firma.cadenaOriginal}</p>
+          ) : null}
+        </>
       ) : (
-        <p className="mt-1 text-[9px] text-slate-400">Sin firma SHA-256</p>
+        <p className="mt-1 text-[9px] text-slate-400">Pendiente de firma</p>
       )}
     </div>
   );

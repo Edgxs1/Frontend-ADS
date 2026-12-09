@@ -8,13 +8,16 @@ import { Loader2, X } from "lucide-react";
 import { actualizarPartida } from "@/services/partida";
 import type { Partida } from "@/types";
 
+const MAX_CLAVE = 100;
+const MAX_DESCRIPCION = 500;
+
 const esquemaPartida = z.object({
-  clave: z.string().trim().min(1, "Requerido").max(50, "Máximo 50 caracteres"),
+  clave: z.string().trim().min(1, "Requerido").max(MAX_CLAVE, `Máximo ${MAX_CLAVE} caracteres`),
   descripcion: z
     .string()
     .trim()
     .min(1, "Requerido")
-    .max(300, "Máximo 300 caracteres"),
+    .max(MAX_DESCRIPCION, `Máximo ${MAX_DESCRIPCION} caracteres`),
 });
 
 type FormValues = z.infer<typeof esquemaPartida>;
@@ -100,13 +103,14 @@ export function PartidaEditarDialog({
             </span>
             <input
               {...register("clave")}
+              maxLength={MAX_CLAVE}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
             />
-            {errors.clave ? (
-              <span className="mt-1 block text-xs text-red-600">
-                {errors.clave.message}
-              </span>
-            ) : null}
+            <div className="mt-1">
+              {errors.clave ? (
+                <span className="block text-xs text-red-600">{errors.clave.message}</span>
+              ) : null}
+            </div>
           </label>
 
           <label className="block">
@@ -115,13 +119,14 @@ export function PartidaEditarDialog({
             </span>
             <input
               {...register("descripcion")}
+              maxLength={MAX_DESCRIPCION}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
             />
-            {errors.descripcion ? (
-              <span className="mt-1 block text-xs text-red-600">
-                {errors.descripcion.message}
-              </span>
-            ) : null}
+            <div className="mt-1">
+              {errors.descripcion ? (
+                <span className="block text-xs text-red-600">{errors.descripcion.message}</span>
+              ) : null}
+            </div>
           </label>
 
           {errorServidor ? (

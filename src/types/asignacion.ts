@@ -7,6 +7,7 @@ export interface AsignacionObra {
   fecha_inicio: string;
   fecha_fin: string | null;
   estado: string;
+  activo?: boolean;
   correo: string;
   id_rol: number | null;
   rol: Rol | null;

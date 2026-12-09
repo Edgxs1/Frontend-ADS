@@ -75,7 +75,14 @@ export function CatalogoTabla({
                   {concepto.partida_clave ?? "—"}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
-                  {concepto.clave}
+                  <div className="flex items-center gap-2">
+                    <span>{concepto.clave}</span>
+                    {(concepto.conteo_estimaciones ?? 0) > 0 ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700" title={`Usado en ${concepto.conteo_estimaciones} estimación(es)`}>
+                        En {concepto.conteo_estimaciones} est.
+                      </span>
+                    ) : null}
+                  </div>
                 </td>
                 <td className="max-w-xs px-4 py-3 text-slate-600">
                   {concepto.descripcion}
@@ -105,8 +112,10 @@ export function CatalogoTabla({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onEliminar?.(concepto)}
-                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                        onClick={() => (concepto.conteo_estimaciones ?? 0) > 0 ? undefined : onEliminar?.(concepto)}
+                        disabled={(concepto.conteo_estimaciones ?? 0) > 0}
+                        title={(concepto.conteo_estimaciones ?? 0) > 0 ? `No se puede eliminar: usado en ${concepto.conteo_estimaciones} estimación(es)` : `Eliminar concepto ${concepto.clave}`}
+                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
                         aria-label={`Eliminar concepto ${concepto.clave}`}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

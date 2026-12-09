@@ -55,7 +55,7 @@ export function ConceptoEditarDialog({
   } = useForm<FormValues>({
     resolver: zodResolver(esquemaConcepto),
     defaultValues: {
-      id_partida: concepto.id_partida,
+      id_partida: concepto.id_partida ?? "",
       tipo: concepto.tipo,
       clave: concepto.clave,
       descripcion: concepto.descripcion,
@@ -67,7 +67,7 @@ export function ConceptoEditarDialog({
 
   useEffect(() => {
     reset({
-      id_partida: concepto.id_partida,
+      id_partida: concepto.id_partida ?? "",
       tipo: concepto.tipo,
       clave: concepto.clave,
       descripcion: concepto.descripcion,
@@ -137,6 +137,16 @@ export function ConceptoEditarDialog({
             <p className="mt-1 text-sm text-slate-500">
               El importe total se recalcula con la cantidad y el precio unitario.
             </p>
+            {concepto.id_partida === null ? (
+              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Este concepto no tiene partida asignada (probablemente su partida fue eliminada). Selecciona una partida para guardar los cambios.
+              </p>
+            ) : null}
+            {(concepto.conteo_estimaciones ?? 0) > 0 ? (
+              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Este concepto participa en {concepto.conteo_estimaciones} estimación(es). Por integridad financiera no se permite cambiar precio unitario ni unidad; solo ajustes descriptivos menores.
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
@@ -238,7 +248,8 @@ export function ConceptoEditarDialog({
               </span>
               <input
                 {...register("unidad_medida")}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                disabled={(concepto.conteo_estimaciones ?? 0) > 0}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:bg-slate-100 disabled:text-slate-500"
               />
               {errors.unidad_medida ? (
                 <span className="mt-1 block text-xs text-red-600">
@@ -273,8 +284,9 @@ export function ConceptoEditarDialog({
                 type="number"
                 step="0.01"
                 min="0"
+                disabled={(concepto.conteo_estimaciones ?? 0) > 0}
                 {...register("precio_unitario", { valueAsNumber: true })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:bg-slate-100 disabled:text-slate-500"
               />
               {errors.precio_unitario ? (
                 <span className="mt-1 block text-xs text-red-600">

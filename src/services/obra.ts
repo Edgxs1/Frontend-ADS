@@ -1,8 +1,10 @@
 import { apiFetch, leerMensajeError } from "@/lib/api";
 import type { AsignacionObra, CrearObraInput, Obra } from "@/types";
 
-export async function getObras(): Promise<Obra[]> {
-  const response = await apiFetch("/api/v1/obras");
+export async function getObras(estado: "todas" | "activas" | "inactivas" = "todas"): Promise<Obra[]> {
+  const params = new URLSearchParams();
+  if (estado) params.set("estado", estado);
+  const response = await apiFetch(`/api/v1/obras?${params.toString()}`);
 
   if (!response.ok) {
     throw new Error(
@@ -30,16 +32,20 @@ export async function crearObra(input: CrearObraInput): Promise<Obra> {
   return body.data;
 }
 
-export async function eliminarObra(idObra: string): Promise<void> {
-  const response = await apiFetch(`/api/v1/obras/${idObra}`, {
-    method: "DELETE",
+export async function cambiarEstadoObra(idObra: string, activo: boolean): Promise<Obra> {
+  const response = await apiFetch(`/api/v1/obras/${idObra}/estado`, {
+    method: "PATCH",
+    body: JSON.stringify({ activo }),
   });
 
   if (!response.ok) {
     throw new Error(
-      await leerMensajeError(response, "No se pudo eliminar la obra."),
+      await leerMensajeError(response, activo ? "No se pudo reactivar la obra." : "No se pudo dar de baja la obra."),
     );
   }
+
+  const body = (await response.json()) as { data: Obra };
+  return body.data;
 }
 
 export async function getAsignacionesObra(

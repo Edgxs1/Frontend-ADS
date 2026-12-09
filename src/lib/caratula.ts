@@ -1,4 +1,4 @@
-import { formatearFecha, formatearMoneda } from "@/lib/format";
+import { formatearFecha, formatearFechaHora, formatearMoneda } from "@/lib/format";
 import { importeALetras } from "@/lib/numero-a-letras";
 import type { ContratoConContratista } from "@/types";
 import type {
@@ -43,8 +43,18 @@ export interface ConceptoCaratula {
 export interface GrupoConceptosCaratula {
   clave: string;
   descripcion: string;
+  orden: number | null;
   importe: number;
   conceptos: ConceptoCaratula[];
+}
+
+export interface AvanceComparativoCaratula {
+  fisicoMonto: number;
+  fisicoPorcentaje: number | null;
+  financieroMonto: number;
+  financieroPorcentaje: number | null;
+  desfaseMonto: number;
+  desfasePp: number | null;
 }
 
 export interface DatoCaratula {
@@ -63,6 +73,12 @@ export interface FirmaCaratula {
   accion: string;
   rol: string;
   hash: string | null;
+  nombre?: string | null;
+  noCertificado?: string | null;
+  cadenaOriginal?: string | null;
+  timestamp?: string | null;
+  timestampFormateado?: string | null;
+  firmado: boolean;
 }
 
 export interface DatosCaratula {
@@ -92,6 +108,10 @@ export interface DatosCaratula {
   importeConLetraSubtotal: string;
   importeConLetraNeto: string;
   firmas: FirmaCaratula[];
+  avanceComparativo: AvanceComparativoCaratula;
+  avanceComparativoDetalle: DatoCaratula[];
+  mostrarSellos: boolean;
+  esPreliminar: boolean;
 }
 
 function aTexto(valor: unknown): string | null {
@@ -194,12 +214,25 @@ function agruparConceptos(
   const grupos = new Map<string, GrupoConceptosCaratula>();
 
   for (const concepto of conceptos) {
-    const id = concepto.id_partida ?? "sin-partida";
+    const id = String(
+      concepto.partida_orden_historico ??
+        concepto.partida_clave_historico ??
+        concepto.id_partida ??
+        "sin-partida",
+    );
     const grupo = grupos.get(id) ?? {
-      clave: aTexto(concepto.partida_clave) ?? "Sin partida",
+      clave:
+        aTexto(concepto.partida_clave_historico) ??
+        aTexto(concepto.partida_clave) ??
+        "Sin partida",
       descripcion:
+        aTexto(concepto.partida_nombre_historico) ??
         aTexto(concepto.partida_descripcion) ??
         "Conceptos sin partida asignada",
+      orden:
+        typeof concepto.partida_orden_historico === "number"
+          ? concepto.partida_orden_historico
+          : null,
       importe: 0,
       conceptos: [],
     };
@@ -217,7 +250,12 @@ function agruparConceptos(
         a.clave.localeCompare(b.clave, "es", { numeric: true }),
       ),
     }))
-    .sort((a, b) => a.clave.localeCompare(b.clave, "es", { numeric: true }));
+    .sort((a, b) => {
+      if (a.orden !== null && b.orden !== null && a.orden !== b.orden) {
+        return a.orden - b.orden;
+      }
+      return a.clave.localeCompare(b.clave, "es", { numeric: true });
+    });
 }
 
 function determinarPorcentajeIva(valor: unknown): number {
@@ -259,8 +297,11 @@ export function calcularDatosCaratula(
   const { estimacion, caratula: financiero } = caratula;
   const metadata: MetadataCaratula = estimacion.metadata_caratula ?? {};
   const contratista = contrato?.contratista ?? null;
+  const snapshot = estimacion.snapshot_contrato ?? null;
 
   const contratoTotal =
+    aNumero(snapshot?.monto_contrato_vigente) ??
+    aNumero(snapshot?.monto_contrato_base) ??
     aNumero(estimacion.importe_contrato_snapshot) ??
     aNumero(contrato?.importe_contrato) ??
     0;
@@ -305,6 +346,7 @@ export function calcularDatosCaratula(
       financiero.retencion_atraso_programa,
   );
   const contratoNumero =
+    aTexto(snapshot?.numero_contrato) ??
     aTexto(metadata.numero_contrato) ??
     aTexto(contrato?.numero_contrato) ??
     "—";
@@ -312,10 +354,12 @@ export function calcularDatosCaratula(
     aTexto(metadata.fecha_contrato) ?? contrato?.fecha_contrato,
   );
   const rfc =
+    aTexto(snapshot?.rfc_contratista) ??
     aTexto(metadata.rfc_contratista) ??
     aTexto(contratista?.rfc) ??
     "—";
   const lugarObra =
+    aTexto(snapshot?.lugar_obra) ??
     aTexto(metadata.lugar_obra) ??
     aTexto(contrato?.lugar_obra) ??
     "—";
@@ -331,13 +375,100 @@ export function calcularDatosCaratula(
     estimacion.periodo_inicio,
   )} al ${formatearFecha(estimacion.periodo_fin)}`;
 
+  const avanceFisicoMonto =
+    aNumero(estimacion.avance_fisico_monetizado) ??
+    caratula.conceptos.reduce(
+      (total, concepto) => total + Number(concepto.avance_fisico_monetizado ?? 0),
+      0,
+    ) ??
+    acumuladoActual;
+  const avanceFinancieroMonto =
+    aNumero(estimacion.avance_financiero_cobrado) ?? acumuladoActual;
+  const avanceComparativo: AvanceComparativoCaratula = {
+    fisicoMonto: redondearMoneda(
+      Number.isFinite(avanceFisicoMonto) ? avanceFisicoMonto : acumuladoActual,
+    ),
+    fisicoPorcentaje: calcularPorcentaje(
+      Number.isFinite(avanceFisicoMonto) ? avanceFisicoMonto : acumuladoActual,
+      contratoTotal,
+    ),
+    financieroMonto: redondearMoneda(avanceFinancieroMonto),
+    financieroPorcentaje: calcularPorcentaje(avanceFinancieroMonto, contratoTotal),
+    desfaseMonto: redondearMoneda(avanceFinancieroMonto - avanceFisicoMonto),
+    desfasePp: null,
+  };
+  avanceComparativo.desfasePp =
+    avanceComparativo.financieroPorcentaje !== null &&
+    avanceComparativo.fisicoPorcentaje !== null
+      ? redondearMoneda(
+          avanceComparativo.financieroPorcentaje -
+            avanceComparativo.fisicoPorcentaje,
+        )
+      : null;
+
+  const firmasBase: FirmaCaratula[] = [
+    {
+      accion: "Formuló",
+      rol: "Superintendente",
+      hash: estimacion.firma_superintendente,
+      nombre:
+        estimacion.metadatos_firmas?.superintendente?.firmante?.nombre ?? null,
+      noCertificado: estimacion.metadatos_firmas?.superintendente?.no_certificado ?? null,
+      cadenaOriginal: estimacion.metadatos_firmas?.superintendente?.cadena_original ?? null,
+      timestamp: estimacion.metadatos_firmas?.superintendente?.timestamp_sellado ?? null,
+      timestampFormateado: formatearFechaHora(
+        estimacion.metadatos_firmas?.superintendente?.timestamp_sellado,
+      ),
+      firmado: Boolean(estimacion.firma_superintendente),
+    },
+    {
+      accion: "Revisó",
+      rol: "Supervisor",
+      hash: estimacion.firma_supervisor,
+      nombre:
+        estimacion.metadatos_firmas?.supervisor?.firmante?.nombre ?? null,
+      noCertificado: estimacion.metadatos_firmas?.supervisor?.no_certificado ?? null,
+      cadenaOriginal: estimacion.metadatos_firmas?.supervisor?.cadena_original ?? null,
+      timestamp: estimacion.metadatos_firmas?.supervisor?.timestamp_sellado ?? null,
+      timestampFormateado: formatearFechaHora(
+        estimacion.metadatos_firmas?.supervisor?.timestamp_sellado,
+      ),
+      firmado: Boolean(estimacion.firma_supervisor),
+    },
+    {
+      accion: "Autorizó",
+      rol: "Residente",
+      hash: estimacion.firma_residente,
+      nombre: estimacion.metadatos_firmas?.residente?.firmante?.nombre ?? null,
+      noCertificado: estimacion.metadatos_firmas?.residente?.no_certificado ?? null,
+      cadenaOriginal: estimacion.metadatos_firmas?.residente?.cadena_original ?? null,
+      timestamp: estimacion.metadatos_firmas?.residente?.timestamp_sellado ?? null,
+      timestampFormateado: formatearFechaHora(
+        estimacion.metadatos_firmas?.residente?.timestamp_sellado,
+      ),
+      firmado: Boolean(estimacion.firma_residente),
+    },
+  ];
+
+  const estadoEstimacionStr = String(estimacion.estado);
+  const sinFirmasVigentes = !firmasBase.some((firma) => firma.firmado);
+  const esPreliminar =
+    estadoEstimacionStr === "Creada" ||
+    estadoEstimacionStr === "Formulada" ||
+    estadoEstimacionStr === "Rechazada" ||
+    sinFirmasVigentes;
+  const mostrarSellos = !esPreliminar;
+
   return {
     nombreObra,
     descripcion: aTexto(metadata.descripcion) ?? "—",
     hoja: aTexto(metadata.hoja) ?? "1 de 1",
     contratoNumero,
     fechaContrato,
-    contratista: aTexto(contratista?.razon_social) ?? "—",
+    contratista:
+      aTexto(snapshot?.nombre_contratista) ??
+      aTexto(contratista?.razon_social) ??
+      "—",
     rfc,
     estimacionNumero: estimacion.folio,
     periodoInicio: formatearFecha(estimacion.periodo_inicio),
@@ -492,6 +623,22 @@ export function calcularDatosCaratula(
         etiqueta: "Periodo de ejecución",
         valor: describirPeriodo(metadata, contrato),
       },
+      ...(snapshot?.adendas?.map((adenda) => ({
+        etiqueta: `Adenda ${adenda.folio}`,
+        valor: `${adenda.fecha ?? "—"} · ${adenda.descripcion} · ${formatearMoneda(adenda.monto)}`,
+      })) ?? []),
+      ...(snapshot
+        ? [
+            {
+              etiqueta: "Monto adendas total",
+              valor: formatearMoneda(snapshot.monto_adendas_total),
+            },
+            {
+              etiqueta: "Monto contrato vigente",
+              valor: formatearMoneda(snapshot.monto_contrato_vigente),
+            },
+          ]
+        : []),
     ],
     fianzasDetalle: [
       {
@@ -552,22 +699,23 @@ export function calcularDatosCaratula(
     subtotalPartidas,
     importeConLetraSubtotal: importeALetras(subtotalPartidas),
     importeConLetraNeto: importeALetras(netoCalculado),
-    firmas: [
+    firmas: firmasBase,
+    avanceComparativo,
+    avanceComparativoDetalle: [
       {
-        accion: "Formuló",
-        rol: "Superintendente",
-        hash: estimacion.firma_superintendente,
+        etiqueta: "Físico monetizado",
+        valor: `${formatearMoneda(avanceComparativo.fisicoMonto)} (${avanceComparativo.fisicoPorcentaje !== null ? `${avanceComparativo.fisicoPorcentaje.toFixed(2)}%` : "—"})`,
       },
       {
-        accion: "Revisó",
-        rol: "Supervisor",
-        hash: estimacion.firma_supervisor,
+        etiqueta: "Financiero cobrado",
+        valor: `${formatearMoneda(avanceComparativo.financieroMonto)} (${avanceComparativo.financieroPorcentaje !== null ? `${avanceComparativo.financieroPorcentaje.toFixed(2)}%` : "—"})`,
       },
       {
-        accion: "Autorizó",
-        rol: "Residente",
-        hash: estimacion.firma_residente,
+        etiqueta: "Desfase",
+        valor: `${formatearMoneda(avanceComparativo.desfaseMonto)} (${avanceComparativo.desfasePp !== null ? `${avanceComparativo.desfasePp.toFixed(2)} pp` : "—"})`,
       },
     ],
+    mostrarSellos,
+    esPreliminar,
   };
 }

@@ -104,13 +104,13 @@ export function ExpedienteSubida({
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-slate-900">Subir archivo</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Selecciona un archivo y su tipo para añadirlo al expediente de la obra.
+        Sube únicamente PDF al expediente. La carpeta queda asignada según tu rol y permisos de escritura.
       </p>
 
       <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
         <FolderClosed className="h-4 w-4 text-slate-500" aria-hidden="true" />
         <span>
-          Carpeta asignada:{" "}
+          Carpeta permitida (escritura):{" "}
           <span className="font-medium text-slate-900">{carpetaPermitida}</span>
         </span>
       </div>

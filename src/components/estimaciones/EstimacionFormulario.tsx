@@ -33,6 +33,7 @@ import { getContrato } from "@/services/contrato";
 import {
   actualizarEstimacion,
   crearEstimacion,
+  getControlEstimaciones,
   getEstimaciones,
 } from "@/services/estimacion";
 import {
@@ -42,6 +43,7 @@ import {
 import type {
   CrearEstimacionPayload,
   Estimacion,
+  ControlEstimaciones,
   EstimacionDetalle,
   MetadataCaratula,
   TipoEstimacion,
@@ -107,6 +109,14 @@ const conceptoSchema = z
 const esquemaEstimacion = z
   .object({
     tipo: z.enum(TIPOS_ESTIMACION, "Selecciona un tipo"),
+    fecha_estimacion: z
+      .string()
+      .trim()
+      .refine(
+        (valor) => !valor || /^\d{4}-\d{2}-\d{2}$/.test(valor),
+        "Formato de fecha inválido (YYYY-MM-DD)",
+      )
+      .optional(),
     fecha: z.string().min(1, "Requerido"),
     periodo_inicio: z.string().min(1, "Requerido"),
     periodo_fin: z.string().min(1, "Requerido"),
@@ -160,7 +170,11 @@ interface EstimacionFormularioProps {
 }
 
 function hoy(): string {
-  return new Date().toISOString().slice(0, 10);
+  return Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+}
+
+function fechaHoyMexicoCity(): string {
+  return Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 }
 
 function aTexto(valor: unknown): string {
@@ -233,6 +247,7 @@ function crearValoresIniciales(
 
   return {
     tipo: estimacion?.tipo ?? "Normal",
+    fecha_estimacion: estimacion?.fecha?.slice(0, 10) ?? fechaHoyMexicoCity(),
     fecha: estimacion?.fecha?.slice(0, 10) ?? hoy(),
     periodo_inicio: estimacion?.periodo_inicio?.slice(0, 10) ?? "",
     periodo_fin: estimacion?.periodo_fin?.slice(0, 10) ?? "",
@@ -319,6 +334,7 @@ export function EstimacionFormulario({
   const [errorDatos, setErrorDatos] = useState<string | null>(null);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [panelAcumuladosAbierto, setPanelAcumuladosAbierto] = useState(true);
+  const [controlDatos, setControlDatos] = useState<ControlEstimaciones | null>(null);
   const tipoPrevioRef = useRef<TipoEstimacion | null>(null);
 
   const {
@@ -342,6 +358,7 @@ export function EstimacionFormulario({
   const conceptosCapturados = useWatch({ control, name: "conceptos" });
   const tipoSeleccionado = useWatch({ control, name: "tipo" });
   const fechaSeleccionada = useWatch({ control, name: "fecha" });
+  const fechaEstimacionSel = useWatch({ control, name: "fecha_estimacion" });
   const amortizacionPorcentaje = useWatch({
     control,
     name: "amortizacion_porcentaje",
@@ -352,7 +369,30 @@ export function EstimacionFormulario({
   });
   const retencionManual = useWatch({ control, name: "retencion_manual" });
 
-  const fechaCorte = fechaSeleccionada || valoresIniciales.fecha || hoy();
+  const fechaCorte =
+    fechaEstimacionSel || fechaSeleccionada || valoresIniciales.fecha || hoy();
+
+  // Al cambiar la fecha de estimación: sincroniza `fecha` y consulta control
+  // (saldos por concepto, tope 25% y avance físico al corte) en tiempo real.
+  useEffect(() => {
+    if (fechaEstimacionSel) {
+      setValue("fecha", fechaEstimacionSel, { shouldDirty: true });
+    }
+  }, [fechaEstimacionSel, setValue]);
+
+  useEffect(() => {
+    let activo = true;
+    getControlEstimaciones(idObra, fechaCorte, estimacion?.id_estimacion)
+      .then((control) => {
+        if (activo) setControlDatos(control);
+      })
+      .catch(() => {
+        if (activo) setControlDatos(null);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [idObra, fechaCorte, estimacion?.id_estimacion]);
 
   useEffect(() => {
     let activo = true;
@@ -462,6 +502,23 @@ export function EstimacionFormulario({
     setErrorServidor(null);
   }, [tipoSeleccionado, replace]);
 
+  const saldosControlPorConcepto = useMemo(() => {
+    const mapa = new Map<
+      string,
+      { cantidad_anterior: number; saldo_cantidad: number }
+    >();
+    for (const saldo of controlDatos?.saldos ?? []) {
+      const id = String(saldo.id_concepto ?? "");
+      if (id) {
+        mapa.set(id, {
+          cantidad_anterior: Number(saldo.cantidad_anterior ?? 0),
+          saldo_cantidad: Number(saldo.saldo_cantidad ?? 0),
+        });
+      }
+    }
+    return mapa;
+  }, [controlDatos]);
+
   const catalogoPorId = useMemo(() => {
     const mapa = new Map<string, ConceptoConPartida>();
     for (const concepto of catalogos) {
@@ -567,8 +624,10 @@ export function EstimacionFormulario({
           original?.cantidad_segun_proyecto ??
           0,
       );
+      const saldoControl = saldosControlPorConcepto.get(item.id_concepto);
       const cantidadAnterior = Number(
-        item.cantidad_anterior ??
+        saldoControl?.cantidad_anterior ??
+          item.cantidad_anterior ??
           concepto?.cantidad_anterior ??
           original?.cantidad_hasta_estimacion_anterior ??
           0,
@@ -580,7 +639,8 @@ export function EstimacionFormulario({
           0,
       );
       const saldo = Number(
-        item.saldo ??
+        saldoControl?.saldo_cantidad ??
+          item.saldo ??
           concepto?.saldo_cantidad ??
           Math.max(cantidadProyecto - cantidadAnterior, 0),
       );
@@ -594,6 +654,9 @@ export function EstimacionFormulario({
       const importeMaximo = saldoDisponible * precioUnitario;
       const excedeImporte =
         Boolean(concepto || original) && importe > importeMaximo + 1e-9;
+      const esEliminado = Boolean(
+        original && !concepto && item.id_concepto,
+      );
 
       return {
         idConcepto: item.id_concepto,
@@ -617,9 +680,10 @@ export function EstimacionFormulario({
         excedeSaldo,
         excedeVolumen: excedeSaldo,
         excedeImporte,
+        esEliminado,
       };
     });
-  }, [conceptosCapturados, catalogoPorId, conceptosOriginalesPorId]);
+  }, [conceptosCapturados, catalogoPorId, conceptosOriginalesPorId, saldosControlPorConcepto]);
 
   const hayErroresVolumen = filas.some(
     (fila) => fila.excedeVolumen || fila.excedeImporte,
@@ -630,8 +694,75 @@ export function EstimacionFormulario({
   const amortizacion = subtotal * (amortizacionPorcentaje / 100);
   const baseIva = Math.max(0, subtotal - amortizacion);
   const iva = baseIva * TASA_IVA;
-  const retencionAtraso = Number(retencionManual) || 0;
+  const retencionAtraso =
+    Number(retencionManual) > 0 ? subtotal * 0.005 : 0;
   const neto = subtotal + iva - retencionSfp - amortizacion - retencionAtraso;
+  const netoNegativo = neto < 0;
+
+  const anticipoTotalNumero = (() => {
+    const crudo: unknown =
+      getValues("metadata_caratula.anticipo_total") ?? "";
+    const numero = Number(String(crudo).replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(numero) && numero > 0 ? numero : null;
+  })();
+  const amortizadoAnterior = estimaciones
+    .filter(
+      (item) =>
+        item.estado === "Aprobada" &&
+        item.id_estimacion !== estimacion?.id_estimacion &&
+        Boolean(item.fecha) &&
+        String(item.fecha) < fechaCorte,
+    )
+    .reduce(
+      (total, item) => total + Number(item.importe_amortizacion_actual ?? 0),
+      0,
+    );
+  const saldoPorAmortizar =
+    anticipoTotalNumero !== null
+      ? Math.max(0, anticipoTotalNumero - amortizadoAnterior)
+      : null;
+  const excedeSaldoAmortizacion =
+    saldoPorAmortizar !== null && amortizacion > saldoPorAmortizar + 1e-9;
+
+  const hayConceptosEliminados = filas.some((fila) => fila.esEliminado);
+
+  const importeContratoVigenteCmp =
+    typeof contrato?.importe_contrato === "number"
+      ? contrato.importe_contrato
+      : estimacion?.importe_contrato_snapshot ?? null;
+  const controlFisicoMonto =
+    controlDatos?.avance_fisico_monetizado !== undefined &&
+    controlDatos?.avance_fisico_monetizado !== null &&
+    typeof controlDatos.avance_fisico_monetizado === "object"
+      ? Number(controlDatos.avance_fisico_monetizado.monto ?? 0)
+      : null;
+  const previosImporteAnterior = catalogosDisponibles.reduce(
+    (total, concepto) => total + Number(concepto.importe_anterior ?? 0),
+    0,
+  );
+  const avanceFisicoMonetizadoCmp =
+    controlFisicoMonto ??
+    (estimacion?.avance_fisico_monetizado != null
+      ? Number(estimacion.avance_fisico_monetizado)
+      : previosImporteAnterior + subtotal);
+  const previoFinancieroCmp = estimaciones
+    .filter(
+      (item) =>
+        item.estado !== "Rechazada" &&
+        item.id_estimacion !== estimacion?.id_estimacion &&
+        Boolean(item.fecha) &&
+        String(item.fecha) <= fechaCorte,
+    )
+    .reduce(
+      (total, item) => total + Number(item.importe_estimacion_actual ?? 0),
+      0,
+    );
+  const avanceFinancieroCobradoCmp = previoFinancieroCmp + subtotal;
+  const desfaseCmp = avanceFinancieroCobradoCmp - avanceFisicoMonetizadoCmp;
+  const pctCmp = (monto: number) =>
+    importeContratoVigenteCmp && importeContratoVigenteCmp > 0
+      ? (monto / importeContratoVigenteCmp) * 100
+      : 0;
 
   const tipoConTope25 = TIPOS_CON_TOPES_25.includes(tipoSeleccionado);
   const importeContrato = contrato?.importe_contrato ?? null;
@@ -674,6 +805,27 @@ export function EstimacionFormulario({
       return;
     }
 
+    if (hayConceptosEliminados) {
+      setErrorServidor(
+        "Hay conceptos eliminados del catálogo. Retíralos antes de guardar.",
+      );
+      return;
+    }
+
+    if (excedeSaldoAmortizacion) {
+      setErrorServidor(
+        "La amortización excede el saldo de anticipo por amortizar.",
+      );
+      return;
+    }
+
+    if (netoNegativo) {
+      setErrorServidor(
+        "El neto a pagar es negativo. Ajusta amortización o retenciones.",
+      );
+      return;
+    }
+
     if (!estimacion && !ventanaPresentacion()) {
       setErrorServidor(
         diaDelMesActual() >= 16
@@ -705,14 +857,18 @@ export function EstimacionFormulario({
     const payload: CrearEstimacionPayload = {
       id_obra: idObra,
       tipo: valores.tipo,
-      fecha: valores.fecha || fechaCorte,
+      fecha: valores.fecha_estimacion || valores.fecha || fechaCorte,
       periodo_inicio: valores.periodo_inicio,
       periodo_fin: valores.periodo_fin,
       metadata_caratula: construirMetadata(valores.metadata_caratula),
       amortizacion: redondear(
         subtotalEnvio * (valores.amortizacion_porcentaje / 100),
       ),
-      retencion_manual: redondear(valores.retencion_manual),
+      retencion_manual:
+        valores.retencion_manual > 0
+          ? redondear(subtotalEnvio * 0.005)
+          : 0,
+      retencion_sfp_porcentaje: valores.retencion_sfp_porcentaje,
       conceptos: filasEnvio.map((fila) => ({
         id_concepto: fila.idConcepto,
         cantidad: fila.cantidad,
@@ -1010,6 +1166,18 @@ export function EstimacionFormulario({
           </Campo>
 
           <Campo
+            id="fecha_estimacion"
+            etiqueta="Fecha de estimación"
+            error={errors.fecha_estimacion?.message}
+          >
+            <Input
+              id="fecha_estimacion"
+              type="date"
+              {...register("fecha_estimacion")}
+            />
+          </Campo>
+
+          <Campo
             id="periodo_inicio"
             etiqueta="Periodo inicio"
             error={errors.periodo_inicio?.message}
@@ -1070,15 +1238,35 @@ export function EstimacionFormulario({
 
           <Campo
             id="retencion_manual"
-            etiqueta="Retención por atraso (MXN)"
+            etiqueta="Retención por atraso"
             error={errors.retencion_manual?.message}
+            ayuda="Cálculo automático fijo: 0.5% del subtotal."
           >
+            <label className="flex items-center gap-2">
+              <input
+                id="retencion_manual"
+                type="checkbox"
+                checked={Number(retencionManual) > 0}
+                onChange={(evento) =>
+                  setValue(
+                    "retencion_manual",
+                    evento.target.checked ? Math.max(subtotal * 0.005, 0.01) : 0,
+                    { shouldDirty: true, shouldValidate: true },
+                  )
+                }
+              />
+              <span className="text-sm text-slate-700">
+                Aplicar retención por atraso (0.5%):{" "}
+                {formatearMoneda(retencionAtraso)}
+              </span>
+            </label>
             <Input
-              id="retencion_manual"
               type="number"
-              step="0.01"
-              min="0"
-              {...register("retencion_manual", { valueAsNumber: true })}
+              readOnly
+              value={Number(retencionAtraso.toFixed(2))}
+              aria-hidden="true"
+              tabIndex={-1}
+              className="hidden"
             />
           </Campo>
         </CardContent>
@@ -1098,6 +1286,45 @@ export function EstimacionFormulario({
               negativo
             />
             <Resumen etiqueta="Neto estimado" valor={neto} destacado />
+          </div>
+          {netoNegativo || excedeSaldoAmortizacion ? (
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {netoNegativo
+                  ? "El neto a pagar es negativo (< 0). No se puede guardar."
+                  : `La amortización excede el saldo por amortizar (${formatearMoneda(saldoPorAmortizar ?? 0)}).`}
+              </span>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Comparativo de avance al corte</CardTitle>
+          <CardDescription>
+            Avance físico monetizado vs. avance financiero acumulado con esta estimación.
+            {controlDatos ? " (datos de control)" : ""}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-200 p-3">
+              <p className="text-xs uppercase tracking-wide text-slate-500">Avance Físico Monetizado al corte</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900">{formatearMoneda(avanceFisicoMonetizadoCmp)}</p>
+              <p className="text-slate-600">{pctCmp(avanceFisicoMonetizadoCmp).toFixed(2)}%</p>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3">
+              <p className="text-xs uppercase tracking-wide text-slate-500">Avance Financiero Acumulado (con esta)</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900">{formatearMoneda(avanceFinancieroCobradoCmp)}</p>
+              <p className="text-slate-600">{pctCmp(avanceFinancieroCobradoCmp).toFixed(2)}%</p>
+            </div>
+            <div className={`rounded-lg border p-3 ${desfaseCmp !== 0 ? "border-amber-300 bg-amber-50" : "border-slate-200"}`}>
+              <p className="text-xs uppercase tracking-wide text-slate-500">Desfase Físico-Financiero</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900">{formatearMoneda(desfaseCmp)}</p>
+              <p className="text-slate-600">{(pctCmp(avanceFinancieroCobradoCmp) - pctCmp(avanceFisicoMonetizadoCmp)).toFixed(2)} pp</p>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -1243,13 +1470,18 @@ export function EstimacionFormulario({
                             >
                               {conceptosOriginalesPorId.get(idSeleccionado)
                                 ?.clave ?? idSeleccionado}{" "}
-                              — concepto original
+                              — [Concepto eliminado del catálogo]
                             </option>
                           ) : null}
                         </select>
                         <p className="mt-1 max-w-[360px] truncate text-xs text-slate-500">
                           {fila?.descripcion ?? "Sin descripción"}
                         </p>
+                        {fila?.esEliminado ? (
+                          <p className="mt-1 text-xs font-semibold text-red-600">
+                            [Concepto eliminado del catálogo] — retíralo para guardar
+                          </p>
+                        ) : null}
                         {errors.conceptos?.[index]?.id_concepto ? (
                           <p className="mt-1 text-xs text-red-600">
                             {errors.conceptos[index]?.id_concepto?.message}
@@ -1456,6 +1688,15 @@ export function EstimacionFormulario({
             ) : null}
           </div>
 
+          {hayConceptosEliminados ? (
+            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Hay conceptos eliminados del catálogo ([Concepto eliminado del catálogo]). Retíralos para poder guardar.
+              </span>
+            </div>
+          ) : null}
+
           {filas.some((fila) => fila.excedeVolumen || fila.excedeImporte) ? (
             <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               <AlertCircle
@@ -1536,7 +1777,14 @@ export function EstimacionFormulario({
         </Button>
         <Button
           type="submit"
-          disabled={isSubmitting || hayErroresVolumen || excedeTope25}
+          disabled={
+            isSubmitting ||
+            hayErroresVolumen ||
+            excedeTope25 ||
+            hayConceptosEliminados ||
+            netoNegativo ||
+            excedeSaldoAmortizacion
+          }
           className="gap-2"
         >
           {isSubmitting ? (

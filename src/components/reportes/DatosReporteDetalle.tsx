@@ -17,6 +17,7 @@ import { EstadoBadge } from "./EstadoBadge";
 import { FotosUpload } from "./FotosUpload";
 import { GaleriaFotos } from "./GaleriaFotos";
 import { ReporteFormulario } from "./ReporteFormulario";
+import { SelloDigitalDetalle } from "@/components/shared/SelloDigitalDetalle";
 import type { FotoReporte, Reporte } from "@/types";
 
 interface DatosCargados {
@@ -335,6 +336,16 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
             </table>
           </div>
         ) : <p className="text-sm text-slate-500">Sin registros</p>}
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        <h2 className="text-sm font-semibold text-slate-900">Sello de validación</h2>
+        <SelloDigitalDetalle
+          titulo="Validación del reporte"
+          sello={reporte.sello_validacion}
+          metadatos={reporte.metadatos_firma_validacion ?? null}
+        />
+        {!reporte.sello_validacion && <p className="text-sm text-slate-500">Sin sello (aún no validado o reporte histórico).</p>}
       </section>
 
       <GaleriaFotos

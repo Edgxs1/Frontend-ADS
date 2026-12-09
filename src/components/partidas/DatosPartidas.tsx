@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ClipboardList, Loader2 } from "lucide-react";
-import { eliminarPartida, obtenerPartidas } from "@/services/partida";
+import { eliminarPartida, obtenerImpactoEliminacionPartida, obtenerPartidas } from "@/services/partida";
 import { useSupabaseSession } from "@/providers/supabase-provider";
 import { useObra } from "@/providers/obra-provider";
 import { SinObraSeleccionada } from "@/components/common/SinObraSeleccionada";
@@ -33,8 +33,11 @@ export function DatosPartidas() {
   const [datos, setDatos] = useState<DatosPartidasCargados | null>(null);
   const [partidaEditando, setPartidaEditando] = useState<Partida | null>(null);
   const [partidaEliminando, setPartidaEliminando] = useState<Partida | null>(null);
+  const [impactoEliminacion, setImpactoEliminacion] = useState<number | null>(null);
+  const [cargandoImpacto, setCargandoImpacto] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [mensajeAccion, setMensajeAccion] = useState<string | null>(null);
 
   const idObra = obraActiva?.id_obra ?? null;
 
@@ -96,6 +99,24 @@ export function DatosPartidas() {
     setPartidaEditando(null);
   }
 
+  async function solicitarEliminar(partida: Partida) {
+    setErrorAccion(null);
+    setMensajeAccion(null);
+    setPartidaEliminando(partida);
+    setImpactoEliminacion(null);
+    setCargandoImpacto(true);
+    try {
+      const impacto = await obtenerImpactoEliminacionPartida(partida.id_obra, partida.id_partida);
+      setImpactoEliminacion(impacto.conceptos_desvinculados);
+    } catch (err) {
+      setErrorAccion(
+        err instanceof Error ? err.message : "No se pudo consultar el impacto de la eliminación.",
+      );
+    } finally {
+      setCargandoImpacto(false);
+    }
+  }
+
   async function confirmarEliminar() {
     if (!partidaEliminando) {
       return;
@@ -103,22 +124,22 @@ export function DatosPartidas() {
 
     setEliminando(true);
     setErrorAccion(null);
+    setMensajeAccion(null);
 
     try {
-      await eliminarPartida(partidaEliminando.id_obra, partidaEliminando.id_partida);
-      setDatos((prev) => {
-        if (!prev || prev.idObra !== partidaEliminando.id_obra) {
-          return prev;
-        }
-
-        return {
-          ...prev,
-          partidas: prev.partidas.filter(
-            (partida) => partida.id_partida !== partidaEliminando.id_partida,
-          ),
-        };
-      });
+      const resultado = await eliminarPartida(partidaEliminando.id_obra, partidaEliminando.id_partida);
+      const idObraAfectada = partidaEliminando.id_obra;
       setPartidaEliminando(null);
+      setImpactoEliminacion(null);
+      // Refresca listado para reflejar estado real tras desvinculación en backend.
+      const partidas = await obtenerPartidas(idObraAfectada);
+      setDatos((prev) => (prev && prev.idObra === idObraAfectada ? { ...prev, partidas } : prev));
+      const n = resultado.conceptos_desvinculados ?? 0;
+      setMensajeAccion(
+        n > 0
+          ? `Partida eliminada. ${n} concepto(s) quedaron sin partida y deberán reasignarse desde Catálogo de Conceptos.`
+          : "Partida eliminada correctamente.",
+      );
     } catch (err) {
       setErrorAccion(
         err instanceof Error ? err.message : "Ocurrió un error inesperado.",
@@ -185,6 +206,12 @@ export function DatosPartidas() {
         </div>
       ) : null}
 
+      {!cargando && mensajeAccion ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+          {mensajeAccion}
+        </div>
+      ) : null}
+
       {!cargando && !error ? (
         <PartidasLista
           partidas={partidas}
@@ -194,8 +221,7 @@ export function DatosPartidas() {
             setPartidaEditando(partida);
           }}
           onEliminar={(partida) => {
-            setErrorAccion(null);
-            setPartidaEliminando(partida);
+            void solicitarEliminar(partida);
           }}
         />
       ) : null}
@@ -213,6 +239,7 @@ export function DatosPartidas() {
         onOpenChange={(abierto) => {
           if (!abierto && !eliminando) {
             setPartidaEliminando(null);
+            setImpactoEliminacion(null);
           }
         }}
       >
@@ -221,10 +248,14 @@ export function DatosPartidas() {
             <AlertDialogTitle>Eliminar partida</AlertDialogTitle>
             <AlertDialogDescription>
               ¿Seguro que deseas eliminar la partida{" "}
-              <span className="font-medium text-slate-900">
-                {partidaEliminando?.clave}
-              </span>
-              ? Los conceptos asociados quedarán sin partida.
+              <span className="font-medium text-slate-900">{partidaEliminando?.clave}</span>?
+              {cargandoImpacto
+                ? " Consultando conceptos asociados..."
+                : impactoEliminacion === null
+                  ? " No se pudo determinar cuántos conceptos quedarán sin partida."
+                  : impactoEliminacion === 0
+                    ? " Esta partida no tiene conceptos asociados; se eliminará sin afectar conceptos."
+                    : ` ${impactoEliminacion} concepto(s) asociado(s) quedarán sin partida (no se eliminarán) y deberás reasignarlos desde Catálogo de Conceptos.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -234,7 +265,7 @@ export function DatosPartidas() {
                 event.preventDefault();
                 void confirmarEliminar();
               }}
-              disabled={eliminando}
+              disabled={eliminando || cargandoImpacto}
               className="bg-red-600 text-white hover:bg-red-700"
             >
               {eliminando ? (

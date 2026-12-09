@@ -2,6 +2,7 @@ import { apiFetch, leerMensajeError } from "@/lib/api";
 import type {
   ActualizarEstimacionPayload,
   CaratulaOficial,
+  ControlEstimaciones,
   CrearEstimacionPayload,
   EstadoEstimacion,
   Estimacion,
@@ -162,4 +163,43 @@ export async function getCantidadesAnteriores(
   }
 
   return cantidades;
+}
+
+export async function getControlEstimaciones(
+  idObra: string,
+  fecha: string,
+  excludeId?: string,
+): Promise<ControlEstimaciones> {
+  const params = new URLSearchParams({ fecha });
+  if (excludeId) {
+    params.set("excludeId", excludeId);
+  }
+  const response = await apiFetch(
+    `/api/v1/obras/${idObra}/estimaciones/control?${params.toString()}`,
+  );
+
+  return leerData<ControlEstimaciones>(
+    response,
+    "No se pudieron obtener los saldos de control de estimaciones.",
+  );
+}
+
+export async function corregirEstatusEstimacion(
+  idObra: string,
+  idEstimacion: string,
+  estado: EstadoEstimacion,
+  motivo: string,
+): Promise<Estimacion> {
+  const response = await apiFetch(
+    `/api/v1/obras/${idObra}/estimaciones/${idEstimacion}/correccion-estatus`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ estado, motivo }),
+    },
+  );
+
+  return leerData<Estimacion>(
+    response,
+    "No se pudo corregir el estatus de la estimación.",
+  );
 }

@@ -30,7 +30,19 @@ export function formatearFechaHora(valor: string | null | undefined): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Mexico_City",
   }).format(fecha);
+}
+
+export function formatearTamanoArchivo(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || Number.isNaN(bytes) || bytes < 0) {
+    return "—";
+  }
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(kb >= 10 ? 0 : 1)} KB`;
+  const mb = kb / 1024;
+  return `${mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
 }
 
 export function formatearMoneda(valor: number | null | undefined): string {
@@ -42,4 +54,18 @@ export function formatearMoneda(valor: number | null | undefined): string {
     style: "currency",
     currency: "MXN",
   }).format(valor);
+}
+
+
+export function formatearMonedaMXN(valor: number | null | undefined): string {
+  return formatearMoneda(valor);
+}
+
+export function formatearPorcentaje(valor: number | null | undefined, decimales = 2): string {
+  if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
+  return `${Number(valor).toFixed(decimales)}%`;
+}
+
+export function formatDateMX(valor: string | null | undefined): string {
+  return formatearFecha(valor);
 }

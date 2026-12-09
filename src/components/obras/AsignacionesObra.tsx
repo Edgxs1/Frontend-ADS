@@ -66,7 +66,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
 
     getUsuarios()
       .then((data) => {
-        if (activo) setUsuarios(data);
+        if (activo) setUsuarios(data.filter((u) => u.activo));
       })
       .catch(() => {
         if (activo) setUsuarios([]);
@@ -76,6 +76,12 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
       activo = false;
     };
   }, []);
+
+  const recargar = async () => {
+    const data = await getAsignacionesObra(obra.id_obra);
+    setAsignaciones(data);
+    setError(null);
+  };
 
   const handleAsignar = async () => {
     if (!usuarioSeleccionado) {
@@ -88,9 +94,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
     try {
       await asignarUsuarioAObra(obra.id_obra, usuarioSeleccionado);
       setUsuarioSeleccionado("");
-      const data = await getAsignacionesObra(obra.id_obra);
-      setAsignaciones(data);
-      setError(null);
+      await recargar();
     } catch (err) {
       setErrorAsignacion(
         err instanceof Error ? err.message : "No se pudo asignar el usuario.",
@@ -100,16 +104,14 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
     }
   };
 
+  const esActiva = (a: AsignacionObra) => a.activo === true;
+
   const handleDesvincular = async (idUsuario: string) => {
     setDesvinculando(idUsuario);
 
     try {
       await desasignarUsuarioDeObra(obra.id_obra, idUsuario);
-      setAsignaciones((prev) =>
-        prev
-          ? prev.filter((asignacion) => asignacion.id_usuario !== idUsuario)
-          : prev,
-      );
+      await recargar();
       toast.success("Usuario desvinculado de la obra.");
     } catch (err) {
       toast.error(
@@ -123,13 +125,11 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
   };
 
   const cargando = asignaciones === null;
-  const activos = (asignaciones ?? []).filter(
-    (asignacion) => asignacion.estado === "ACTIVO" && !asignacion.fecha_fin,
-  );
+  const activos = (asignaciones ?? []).filter(esActiva);
 
   const yaAsignados = new Set(activos.map((a) => a.id_usuario));
   const disponibles = usuarios.filter(
-    (usuario) => !yaAsignados.has(usuario.id_usuario),
+    (usuario) => usuario.activo && !yaAsignados.has(usuario.id_usuario),
   );
 
   return (
@@ -140,6 +140,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
           Equipo — {obra.nombre}
         </h2>
       </div>
+      <p className="mt-1 text-xs text-slate-500">Historial completo de asignaciones (activas y finalizadas).</p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block flex-1">
@@ -213,7 +214,10 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
                   Estado
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">
-                  Desde
+                  Fecha inicio
+                </th>
+                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                  Fecha fin
                 </th>
                 <th className="px-4 py-3 text-right font-medium text-slate-500">
                   Acciones
@@ -222,7 +226,9 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {asignaciones && asignaciones.length > 0 ? (
-                asignaciones.map((asignacion) => (
+                asignaciones.map((asignacion) => {
+                  const activa = esActiva(asignacion);
+                  return (
                   <tr key={asignacion.id_asignacion}>
                     <td className="px-4 py-3 font-medium text-slate-900">
                       {asignacion.correo}
@@ -234,21 +240,22 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
                       <span
                         className={[
                           "rounded-full px-2 py-0.5 text-xs font-medium",
-                          asignacion.estado === "ACTIVO" && !asignacion.fecha_fin
+                          activa
                             ? "bg-emerald-50 text-emerald-700"
                             : "bg-slate-100 text-slate-500",
                         ].join(" ")}
                       >
-                        {asignacion.estado === "ACTIVO" &&
-                        !asignacion.fecha_fin
-                          ? "Activo"
-                          : "Finalizado"}
+                        {activa ? "Activo" : "Finalizado"}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {formatearFecha(asignacion.fecha_inicio)}
                     </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {activa ? "Vigente" : formatearFecha(asignacion.fecha_fin)}
+                    </td>
                     <td className="px-4 py-3 text-right">
+                      {activa ? (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -296,16 +303,20 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-4 py-6 text-center text-sm text-slate-500"
                   >
-                    Esta obra no tiene usuarios asignados.
+                    Esta obra no tiene asignaciones registradas.
                   </td>
                 </tr>
               )}

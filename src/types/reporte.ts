@@ -7,6 +7,15 @@ export type EstadoEPP = "Completo" | "Incompleto" | "Suficiente" | "Insuficiente
 export type EstadoSuministro = "En existencia" | "Sin materiales";
 export type EstadoSufrimiento = "Suficiente" | "Insuficiente";
 
+export interface MetadatoFirma {
+  sello_digital?: string;
+  cadena_original?: string;
+  no_certificado?: string;
+  timestamp_sellado?: string;
+  algoritmo?: string;
+  firmante?: { id_usuario?: string; nombre?: string; rol?: string };
+}
+
 export interface ReporteCondicionante {
   condicionante?: string;
   nombre?: string;
@@ -75,6 +84,8 @@ export interface Reporte {
   creador_correo: string | null;
   reabierto_por?: string | null;
   reabierto_at?: string | null;
+  sello_validacion?: string | null;
+  metadatos_firma_validacion?: MetadatoFirma | null;
 }
 
 export interface FotoReporte {

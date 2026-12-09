@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SelloDigitalDetalle } from "@/components/shared/SelloDigitalDetalle";
 import {
   AlertCircle,
   BookOpen,
@@ -366,10 +367,8 @@ export function DatosBitacora() {
                             <p className="text-xs text-slate-600">
                               {firmadaPorSuperintendente ? "Firmado" : "Pendiente firma de Superintendente"}
                             </p>
-                            {firmadaPorSuperintendente && nota.firma_superintendente ? (
-                              <p className="mt-1 text-xs text-slate-500">
-                                Hash: {String(nota.firma_superintendente).slice(0, 10)}...
-                              </p>
+                            {firmadaPorSuperintendente ? (
+                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello superintendente" sello={nota.firma_superintendente} metadatos={nota.metadatos_firmas?.superintendente ?? null} /></div>
                             ) : null}
                           </div>
                         </div>
@@ -395,10 +394,8 @@ export function DatosBitacora() {
                             <p className="text-xs text-slate-600">
                               {firmadaPorSupervisor ? "Firmado" : "Pendiente firma de Supervisor"}
                             </p>
-                            {firmadaPorSupervisor && nota.firma_supervisor ? (
-                              <p className="mt-1 text-xs text-slate-500">
-                                Hash: {String(nota.firma_supervisor).slice(0, 10)}...
-                              </p>
+                            {firmadaPorSupervisor ? (
+                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello supervisor" sello={nota.firma_supervisor} metadatos={nota.metadatos_firmas?.supervisor ?? null} /></div>
                             ) : null}
                           </div>
                         </div>
@@ -424,10 +421,8 @@ export function DatosBitacora() {
                             <p className="text-xs text-slate-600">
                               {firmadaPorResidente ? "Firmado" : "Pendiente firma de Residente"}
                             </p>
-                            {firmadaPorResidente && nota.firma_residente ? (
-                              <p className="mt-1 text-xs text-slate-500">
-                                Hash: {String(nota.firma_residente).slice(0, 10)}...
-                              </p>
+                            {firmadaPorResidente ? (
+                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello residente" sello={nota.firma_residente} metadatos={nota.metadatos_firmas?.residente ?? null} /></div>
                             ) : null}
                           </div>
                         </div>

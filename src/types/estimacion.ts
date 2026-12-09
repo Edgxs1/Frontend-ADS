@@ -15,6 +15,21 @@ export const ESTADOS_ESTIMACION = [
 ] as const;
 export type EstadoEstimacion = (typeof ESTADOS_ESTIMACION)[number];
 
+export interface MetadatoFirma {
+  sello_digital?: string;
+  cadena_original?: string;
+  no_certificado?: string;
+  timestamp_sellado?: string;
+  algoritmo?: string;
+  firmante?: { id_usuario?: string; nombre?: string; rol?: string };
+}
+
+export interface MetadatosFirmasEstimacion {
+  superintendente?: MetadatoFirma;
+  supervisor?: MetadatoFirma;
+  residente?: MetadatoFirma;
+}
+
 export interface MetadataCaratula {
   descripcion?: string | null;
   hoja?: string | null;
@@ -45,6 +60,9 @@ export interface EstimacionConcepto {
   id_partida?: string | null;
   partida_clave?: string | null;
   partida_descripcion?: string | null;
+  partida_clave_historico?: string | null;
+  partida_nombre_historico?: string | null;
+  partida_orden_historico?: number | null;
   clave?: string | null;
   descripcion?: string | null;
   unidad_medida?: string | null;
@@ -67,6 +85,24 @@ export interface ResumenPartida {
   descripcion: string;
   conceptos: number;
   importe: number;
+}
+
+export interface SnapshotAdenda {
+  folio: string;
+  fecha: string | null;
+  descripcion: string;
+  monto: number;
+}
+
+export interface SnapshotContrato {
+  numero_contrato: string;
+  nombre_contratista: string;
+  rfc_contratista: string;
+  lugar_obra: string;
+  monto_contrato_base: number;
+  adendas: SnapshotAdenda[];
+  monto_adendas_total: number;
+  monto_contrato_vigente: number;
 }
 
 export interface Estimacion {
@@ -92,10 +128,15 @@ export interface Estimacion {
   importe_retencion_atraso_programa: number | null;
   importe_neto_a_recibir: number | null;
   importe_contrato_snapshot: number | null;
+  snapshot_contrato?: SnapshotContrato | null;
+  avance_fisico_monetizado?: number | null;
+  avance_financiero_cobrado?: number | null;
+  desfase_fisico_financiero?: number | null;
   metadata_caratula: MetadataCaratula | null;
   firma_superintendente: string | null;
   firma_supervisor: string | null;
   firma_residente: string | null;
+  metadatos_firmas?: MetadatosFirmasEstimacion | null;
   created_at: string;
 }
 
@@ -128,9 +169,27 @@ export interface CrearEstimacionPayload {
   conceptos: ConceptoEstimacionPayload[];
   amortizacion?: number;
   retencion_manual?: number;
+  retencion_sfp_porcentaje?: number;
 }
 
 export type ActualizarEstimacionPayload = CrearEstimacionPayload;
+
+export interface CorreccionEstatusPayload {
+  estado: EstadoEstimacion;
+  motivo: string;
+}
+
+export interface ControlEstimaciones {
+  fecha?: string;
+  avance_fisico_monetizado?: { monto: number; porcentaje: number } | number;
+  avance_financiero_cobrado?: { monto: number; porcentaje: number } | number;
+  desfase_fisico_financiero?: { monto: number; pp: number } | number;
+  disponible_tope_25?: number | null;
+  tope_25?: number | null;
+  acumulado_tope_25?: number | null;
+  saldos?: Array<Record<string, unknown>>;
+  [clave: string]: unknown;
+}
 
 export interface CambiarEstadoEstimacionPayload {
   estado: EstadoEstimacion;

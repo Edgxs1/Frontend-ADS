@@ -69,10 +69,31 @@ export async function actualizarPartida(
   return body.data;
 }
 
+export async function obtenerImpactoEliminacionPartida(
+  idObra: string,
+  idPartida: string,
+): Promise<{ conceptos_desvinculados: number }> {
+  const response = await apiFetch(
+    `/api/v1/obras/${idObra}/partidas/${idPartida}/impacto-eliminacion`,
+  );
+  if (!response.ok) {
+    let mensaje = "No se pudo consultar el impacto de la eliminación.";
+    try {
+      const errBody = (await response.json()) as { error?: { message?: string } };
+      if (errBody?.error?.message) mensaje = errBody.error.message;
+    } catch {
+      // respuesta sin cuerpo JSON
+    }
+    throw new Error(mensaje);
+  }
+  const body = (await response.json()) as { data?: { conceptos_desvinculados?: number } };
+  return { conceptos_desvinculados: body.data?.conceptos_desvinculados ?? 0 };
+}
+
 export async function eliminarPartida(
   idObra: string,
   idPartida: string,
-): Promise<void> {
+): Promise<{ conceptos_desvinculados?: number }> {
   const response = await apiFetch(
     `/api/v1/obras/${idObra}/partidas/${idPartida}`,
     { method: "DELETE" },
@@ -88,4 +109,7 @@ export async function eliminarPartida(
     }
     throw new Error(mensaje);
   }
+
+  const body = (await response.json().catch(() => null)) as { data?: { conceptos_desvinculados?: number } } | null;
+  return body?.data ?? {};
 }

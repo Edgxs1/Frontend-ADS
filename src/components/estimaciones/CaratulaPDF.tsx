@@ -258,6 +258,12 @@ const styles = StyleSheet.create({
     lineHeight: 1.3,
     letterSpacing: 0.1,
   },
+  firmaMeta: {
+    marginTop: 1,
+    fontSize: 4.5,
+    color: "#64748b",
+    lineHeight: 1.2,
+  },
   pie: {
     marginTop: 3,
     fontSize: 5,
@@ -1102,6 +1108,8 @@ export function CaratulaPDF({
           </View>
         </View>
 
+        <SeccionDatos titulo="Avance Físico vs. Financiero" datos={datos.avanceComparativoDetalle} />
+
         <SeccionFianzas fianzas={datos.fianzasDetalle} />
 
         <TablaDetalleConceptos grupos={datos.gruposConceptos} />
@@ -1111,24 +1119,42 @@ export function CaratulaPDF({
           <TablaDesgloseFinanciero datos={datos} />
         </View>
 
-        <View style={styles.firmas} wrap={false}>
-          <View style={styles.firmasRow}>
-            {datos.firmas.map((firma) => (
-              <View key={firma.accion} style={styles.firmaCol}>
-                <View style={styles.firmaLinea} />
-                <Text style={styles.firmaAccion}>{firma.accion}</Text>
-                <Text style={styles.firmaRol}>{firma.rol}</Text>
-                <Text style={styles.firmaHash}>
-                  {formatearHash(firma.hash)}
-                </Text>
-              </View>
-            ))}
+        {datos.mostrarSellos ? (
+          <View style={styles.firmas} wrap={false}>
+            <View style={styles.firmasRow}>
+              {datos.firmas.map((firma) => (
+                <View key={firma.accion} style={styles.firmaCol}>
+                  <View style={styles.firmaLinea} />
+                  <Text style={styles.firmaAccion}>{firma.accion}</Text>
+                  <Text style={styles.firmaRol}>{firma.rol}</Text>
+                  {firma.firmado ? (
+                    <>
+                      {firma.nombre ? <Text style={styles.firmaMeta}>{firma.nombre}</Text> : null}
+                      {firma.timestampFormateado ? <Text style={styles.firmaMeta}>{firma.timestampFormateado} (CDMX)</Text> : null}
+                      <Text style={styles.firmaHash}>
+                        {formatearHash(firma.hash)}
+                      </Text>
+                      {firma.noCertificado ? <Text style={styles.firmaMeta}>No. cert: {firma.noCertificado}</Text> : null}
+                      {firma.cadenaOriginal ? <Text style={styles.firmaMeta}>Cadena: {firma.cadenaOriginal}</Text> : null}
+                    </>
+                  ) : (
+                    <Text style={styles.firmaMeta}>Pendiente de firma</Text>
+                  )}
+                </View>
+              ))}
+            </View>
+            <Text style={styles.pie}>
+              Los hashes SHA-256 validan la autenticidad e integridad de este
+              documento (RF3.8).
+            </Text>
           </View>
-          <Text style={styles.pie}>
-            Los hashes SHA-256 validan la autenticidad e integridad de este
-            documento (RF3.8).
-          </Text>
-        </View>
+        ) : (
+          <View style={styles.firmas} wrap={false}>
+            <Text style={styles.pie}>
+              Documento preliminar sin firmas electrónicas — Carece de validez oficial hasta su aprobación y sellado digital
+            </Text>
+          </View>
+        )}
       </Page>
     </Document>
   );

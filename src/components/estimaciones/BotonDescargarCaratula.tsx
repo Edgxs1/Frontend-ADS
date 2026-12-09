@@ -45,7 +45,7 @@ export function BotonDescargarCaratula({
           ) : (
             <Download aria-hidden="true" />
           )}
-          {loading ? "Generando PDF…" : "Exportar a PDF"}
+          {loading ? "Generando PDF…" : "Descargar Carátula Oficial (PDF)"}
         </Button>
       )}
     </PDFDownloadLink>

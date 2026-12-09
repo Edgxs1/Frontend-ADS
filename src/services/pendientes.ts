@@ -1,8 +1,9 @@
 import { apiFetch, leerMensajeError } from "@/lib/api";
 import type { TareaPendiente } from "@/types";
 
-export async function getPendientes(): Promise<TareaPendiente[]> {
-  const response = await apiFetch("/api/v1/pendientes");
+export async function getPendientes(idObra?: string): Promise<TareaPendiente[]> {
+  const qs = idObra ? `?id_obra=${encodeURIComponent(idObra)}` : "";
+  const response = await apiFetch(`/api/v1/pendientes${qs}`);
 
   if (!response.ok) {
     throw new Error(

@@ -5,7 +5,7 @@ export type TipoConcepto = (typeof TIPOS_CONCEPTO)[number];
 export interface Concepto {
   id_concepto: string;
   id_obra: string;
-  id_partida: string;
+  id_partida: string | null;
   tipo: TipoConcepto;
   clave: string;
   descripcion: string;
@@ -20,6 +20,7 @@ export interface ConceptoConPartida extends Concepto {
   cantidad_anterior?: number;
   importe_anterior?: number;
   saldo_cantidad?: number;
+  conteo_estimaciones?: number;
 }
 
 export interface CrearConceptoInput {
