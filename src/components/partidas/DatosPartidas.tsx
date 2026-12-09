@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ClipboardList, Loader2 } from "lucide-react";
-import { eliminarPartida, obtenerImpactoEliminacionPartida, obtenerPartidas } from "@/services/partida";
+import {
+  eliminarPartida,
+  obtenerImpactoEliminacionPartida,
+  obtenerPartidas,
+  type ImpactoEliminacionPartida,
+} from "@/services/partida";
 import { useSupabaseSession } from "@/providers/supabase-provider";
 import { useObra } from "@/providers/obra-provider";
 import { SinObraSeleccionada } from "@/components/common/SinObraSeleccionada";
@@ -33,7 +38,8 @@ export function DatosPartidas() {
   const [datos, setDatos] = useState<DatosPartidasCargados | null>(null);
   const [partidaEditando, setPartidaEditando] = useState<Partida | null>(null);
   const [partidaEliminando, setPartidaEliminando] = useState<Partida | null>(null);
-  const [impactoEliminacion, setImpactoEliminacion] = useState<number | null>(null);
+  const [impactoEliminacion, setImpactoEliminacion] =
+    useState<ImpactoEliminacionPartida | null>(null);
   const [cargandoImpacto, setCargandoImpacto] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
@@ -107,7 +113,7 @@ export function DatosPartidas() {
     setCargandoImpacto(true);
     try {
       const impacto = await obtenerImpactoEliminacionPartida(partida.id_obra, partida.id_partida);
-      setImpactoEliminacion(impacto.conceptos_desvinculados);
+      setImpactoEliminacion(impacto);
     } catch (err) {
       setErrorAccion(
         err instanceof Error ? err.message : "No se pudo consultar el impacto de la eliminación.",
@@ -134,10 +140,10 @@ export function DatosPartidas() {
       // Refresca listado para reflejar estado real tras desvinculación en backend.
       const partidas = await obtenerPartidas(idObraAfectada);
       setDatos((prev) => (prev && prev.idObra === idObraAfectada ? { ...prev, partidas } : prev));
-      const n = resultado.conceptos_desvinculados ?? 0;
+      const n = resultado.conceptos_eliminados ?? resultado.conceptos_desvinculados ?? 0;
       setMensajeAccion(
         n > 0
-          ? `Partida eliminada. ${n} concepto(s) quedaron sin partida y deberán reasignarse desde Catálogo de Conceptos.`
+          ? `Partida eliminada junto con ${n} concepto(s) asociado(s).`
           : "Partida eliminada correctamente.",
       );
     } catch (err) {
@@ -252,10 +258,12 @@ export function DatosPartidas() {
               {cargandoImpacto
                 ? " Consultando conceptos asociados..."
                 : impactoEliminacion === null
-                  ? " No se pudo determinar cuántos conceptos quedarán sin partida."
-                  : impactoEliminacion === 0
-                    ? " Esta partida no tiene conceptos asociados; se eliminará sin afectar conceptos."
-                    : ` ${impactoEliminacion} concepto(s) asociado(s) quedarán sin partida (no se eliminarán) y deberás reasignarlos desde Catálogo de Conceptos.`}
+                  ? " No se pudo determinar el impacto de la eliminación."
+                  : !impactoEliminacion.puede_eliminar
+                    ? ` ${impactoEliminacion.motivo_bloqueo ?? "No se puede eliminar la partida porque tiene conceptos asociados a estimaciones registradas."}`
+                    : impactoEliminacion.total_conceptos === 0
+                      ? " Esta partida no tiene conceptos asociados; se eliminará sin afectar conceptos."
+                      : ` ${impactoEliminacion.total_conceptos} concepto(s) asociado(s) se eliminarán junto con la partida.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -265,7 +273,12 @@ export function DatosPartidas() {
                 event.preventDefault();
                 void confirmarEliminar();
               }}
-              disabled={eliminando || cargandoImpacto}
+              disabled={
+                eliminando ||
+                cargandoImpacto ||
+                impactoEliminacion === null ||
+                !impactoEliminacion.puede_eliminar
+              }
               className="bg-red-600 text-white hover:bg-red-700"
             >
               {eliminando ? (
