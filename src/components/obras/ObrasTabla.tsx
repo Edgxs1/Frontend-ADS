@@ -99,7 +99,7 @@ export function ObrasTabla({
                 </td>
                 <td className="px-4 py-3">
                   <span className={["rounded-full px-2 py-0.5 text-xs font-medium", obra.activo ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"].join(" ")}>
-                    {obra.activo ? "Activa" : "Inactiva"}
+                    {obra.activo ? "Activa" : "Dada de baja"}
                   </span>
                 </td>
                 <td className="px-4 py-3">

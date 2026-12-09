@@ -99,9 +99,9 @@ export function DatosObras() {
             aria-label="Filtrar obras por estatus"
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 sm:w-56"
           >
-            <option value="todas">Todas</option>
             <option value="activas">Activas</option>
-            <option value="inactivas">Inactivas</option>
+            <option value="inactivas">Dadas de baja</option>
+            <option value="todas">Todas</option>
           </select>
         </div>
         <p className="mt-2 text-xs text-slate-500">
