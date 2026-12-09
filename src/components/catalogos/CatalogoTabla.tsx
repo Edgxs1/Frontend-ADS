@@ -49,8 +49,8 @@ export function CatalogoTabla({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+      <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+        <table className="min-w-[900px] divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
               {ENCABEZADOS.map((encabezado) => (
@@ -62,7 +62,7 @@ export function CatalogoTabla({
                 </th>
               ))}
               {puedeGestionar ? (
-                <th className="whitespace-nowrap px-4 py-2 text-right font-medium uppercase tracking-wide text-slate-400">
+                <th className="whitespace-nowrap whitespace-nowrap px-4 py-2 text-right font-medium uppercase tracking-wide text-slate-400">
                   Acciones
                 </th>
               ) : null}

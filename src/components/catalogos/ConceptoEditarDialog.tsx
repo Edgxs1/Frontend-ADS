@@ -124,7 +124,7 @@ export function ConceptoEditarDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="editar-concepto-titulo"
-        className="my-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-lg"
+        className="my-auto max-h-[90vh] w-[95vw] overflow-y-auto sm:w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-lg"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

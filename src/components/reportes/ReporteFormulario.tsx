@@ -764,8 +764,8 @@ export function ReporteFormulario({
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-700">Personal</p>
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-50"><tr><th className="px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="px-4 py-2 text-left font-medium text-slate-500">Cantidad</th></tr></thead>
+                  <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                    <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Cantidad</th></tr></thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {personal.length === 0 ? <tr><td colSpan={2} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr> : personal.map((r)=>{
                         const g = (recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
@@ -778,8 +778,8 @@ export function ReporteFormulario({
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-700">Maquinaria</p>
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-50"><tr><th className="px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="px-4 py-2 text-left font-medium text-slate-500">Activo</th><th className="px-4 py-2 text-left font-medium text-slate-500">Inactivo</th></tr></thead>
+                  <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                    <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Activo</th><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Inactivo</th></tr></thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {maquinaria.length===0?<tr><td colSpan={3} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr>:maquinaria.map((r)=>{
                         const g=(recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
@@ -792,8 +792,8 @@ export function ReporteFormulario({
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-700">Equipo</p>
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-50"><tr><th className="px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="px-4 py-2 text-left font-medium text-slate-500">Activo</th><th className="px-4 py-2 text-left font-medium text-slate-500">Inactivo</th></tr></thead>
+                  <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                    <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Descripción</th><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Activo</th><th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Inactivo</th></tr></thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {equipo.length===0?<tr><td colSpan={3} className="px-4 py-3 text-center text-slate-500">Sin recursos</td></tr>:equipo.map((r)=>{
                         const g=(recursosTabla??[]).findIndex((x)=>x.id_recurso===r.id_recurso);
@@ -812,8 +812,8 @@ export function ReporteFormulario({
               <button type="button" onClick={()=>appendCondicionante({condicionante:"",estatus:"",semaforo:"",frente:""})} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"><Plus className="h-3 w-3"/>Agregar</button>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Condicionante</th><th className="px-3 py-2 text-left font-medium text-slate-500">Estatus</th><th className="px-3 py-2 text-left font-medium text-slate-500">Semáforo</th><th className="px-3 py-2 text-left font-medium text-slate-500">Frente</th><th className="px-3 py-2"></th></tr></thead>
+              <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Condicionante</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Estatus</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Semáforo</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Frente</th><th className="whitespace-nowrap px-3 py-2"></th></tr></thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {condicionantesFields.length===0?<tr><td colSpan={5} className="px-3 py-2 text-center text-slate-500">Sin registros</td></tr>:condicionantesFields.map((f,i)=><tr key={f.id}><td className="px-3 py-1"><input {...register(`condicionantes.${i}.condicionante`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`condicionantes.${i}.estatus`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`condicionantes.${i}.semaforo`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`condicionantes.${i}.frente`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><button type="button" onClick={()=>removeCondicionante(i)} className="text-slate-400 hover:text-red-500"><Trash2 className="h-4 w-4"/></button></td></tr>)}
                 </tbody>
@@ -827,8 +827,8 @@ export function ReporteFormulario({
               <button type="button" onClick={()=>appendProblematica({fecha:"",problematica:"",acciones_a_seguir:"",status:"",solucionado:false})} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"><Plus className="h-3 w-3"/>Agregar</button>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="px-3 py-2 text-left font-medium text-slate-500">Problemática</th><th className="px-3 py-2 text-left font-medium text-slate-500">Acciones a seguir</th><th className="px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="px-3 py-2 text-left font-medium text-slate-500">Solucionado</th><th className="px-3 py-2"></th></tr></thead>
+              <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Problemática</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Acciones a seguir</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Solucionado</th><th className="whitespace-nowrap px-3 py-2"></th></tr></thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {problematicaFields.length===0?<tr><td colSpan={6} className="px-3 py-2 text-center text-slate-500">Sin registros</td></tr>:problematicaFields.map((f,i)=><tr key={f.id}><td className="px-3 py-1"><input type="date" {...register(`problematica.${i}.fecha`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`problematica.${i}.problematica`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`problematica.${i}.acciones_a_seguir`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`problematica.${i}.status`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input type="checkbox" {...register(`problematica.${i}.solucionado`)} /></td><td className="px-3 py-1"><button type="button" onClick={()=>removeProblematica(i)} className="text-slate-400 hover:text-red-500"><Trash2 className="h-4 w-4"/></button></td></tr>)}
                 </tbody>
@@ -842,8 +842,8 @@ export function ReporteFormulario({
               <button type="button" onClick={()=>appendInterferencia({fecha:"",interferencia:"",status:"",fecha_solucion:""})} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"><Plus className="h-3 w-3"/>Agregar</button>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="px-3 py-2 text-left font-medium text-slate-500">Interferencia</th><th className="px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha de solución</th><th className="px-3 py-2"></th></tr></thead>
+              <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Interferencia</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha de solución</th><th className="whitespace-nowrap px-3 py-2"></th></tr></thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {interferenciasFields.length===0?<tr><td colSpan={5} className="px-3 py-2 text-center text-slate-500">Sin registros</td></tr>:interferenciasFields.map((f,i)=><tr key={f.id}><td className="px-3 py-1"><input type="date" {...register(`interferencias.${i}.fecha`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`interferencias.${i}.interferencia`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input {...register(`interferencias.${i}.status`)} className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><input type="date" {...register(`interferencias.${i}.fecha_solucion`)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm"/></td><td className="px-3 py-1"><button type="button" onClick={()=>removeInterferencia(i)} className="text-slate-400 hover:text-red-500"><Trash2 className="h-4 w-4"/></button></td></tr>)}
                 </tbody>
@@ -857,8 +857,8 @@ export function ReporteFormulario({
               <button type="button" onClick={()=>appendConcepto({clave:"",concepto:"",fecha_inicio:"",fecha_termino:"",cantidad_proyecto:0,cantidad_acumulada:0,cantidad_adicional:0,unidad:""})} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"><Plus className="h-3 w-3"/>Agregar</button>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Clave</th><th className="px-3 py-2 text-left font-medium text-slate-500">Concepto</th><th className="px-3 py-2 text-left font-medium text-slate-500">F. Inicio</th><th className="px-3 py-2 text-left font-medium text-slate-500">F. Término</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Proyecto</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Acumulada</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Adicional</th><th className="px-3 py-2 text-left font-medium text-slate-500">Unidad</th><th className="px-3 py-2"></th></tr></thead>
+              <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Clave</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Concepto</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">F. Inicio</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">F. Término</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Proyecto</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Acumulada</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Adicional</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Unidad</th><th className="whitespace-nowrap px-3 py-2"></th></tr></thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {conceptosFields.length===0?<tr><td colSpan={9} className="px-3 py-2 text-center text-slate-500">Sin registros</td></tr>:conceptosFields.map((f,i)=>{
                     const registroConcepto = register(`conceptos_relevantes.${i}.concepto`);

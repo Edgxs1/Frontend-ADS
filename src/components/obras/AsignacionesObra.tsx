@@ -201,25 +201,26 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
         ) : null}
 
         {!cargando && !error ? (
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+      <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
             <thead>
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
                   Usuario
                 </th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
                   Rol
                 </th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
                   Estado
                 </th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
                   Fecha inicio
                 </th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
                   Fecha fin
                 </th>
-                <th className="px-4 py-3 text-right font-medium text-slate-500">
+                <th className="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-500">
                   Acciones
                 </th>
               </tr>
@@ -322,6 +323,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
               )}
             </tbody>
           </table>
+      </div>
         ) : null}
       </div>
     </section>

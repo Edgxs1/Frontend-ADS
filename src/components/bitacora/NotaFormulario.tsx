@@ -67,7 +67,7 @@ export function NotaFormulario({
         role="dialog"
         aria-modal="true"
         aria-label={editando ? "Editar nota de bitácora" : "Crear nota de bitácora"}
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        className="max-h-[90vh] w-[95vw] overflow-y-auto sm:w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

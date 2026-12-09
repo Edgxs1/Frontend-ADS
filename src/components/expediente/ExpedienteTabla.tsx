@@ -96,17 +96,17 @@ export function ExpedienteTabla({ idObra, archivos, puedeEliminar, onEliminado }
           {seccion.archivos.length === 0 ? (
             <p className="px-5 py-4 text-sm text-slate-500">Sin archivos en esta carpeta.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+              <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Nombre del archivo</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Tipo / Carpeta</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Tamaño</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Subido por</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Fecha de subida</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Estatus</th>
-                    <th className="px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Acciones</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Nombre del archivo</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Tipo / Carpeta</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Tamaño</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Subido por</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Fecha de subida</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Estatus</th>
+                    <th className="whitespace-nowrap px-4 py-2 text-left font-medium uppercase tracking-wide text-slate-400">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">

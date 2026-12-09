@@ -29,18 +29,18 @@ export function PartidasLista({
       <div className="border-b border-slate-200 px-5 py-4">
         <h2 className="font-semibold text-slate-900">Partidas registradas</h2>
       </div>
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+      <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+        <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
-              <th className="px-5 py-2 text-left font-medium uppercase tracking-wide text-slate-400">
+              <th className="whitespace-nowrap px-5 py-2 text-left font-medium uppercase tracking-wide text-slate-400">
                 Clave
               </th>
-              <th className="px-5 py-2 text-left font-medium uppercase tracking-wide text-slate-400">
+              <th className="whitespace-nowrap px-5 py-2 text-left font-medium uppercase tracking-wide text-slate-400">
                 Descripción
               </th>
               {puedeGestionar ? (
-                <th className="px-5 py-2 text-right font-medium uppercase tracking-wide text-slate-400">
+                <th className="whitespace-nowrap px-5 py-2 text-right font-medium uppercase tracking-wide text-slate-400">
                   Acciones
                 </th>
               ) : null}

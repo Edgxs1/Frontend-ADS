@@ -429,7 +429,7 @@ export function DetalleEstimacionPageClient() {
             role="dialog"
             aria-modal="true"
             aria-label="Corregir estatus (Admin)"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="max-h-[90vh] w-[95vw] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:w-full sm:max-w-md"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -485,7 +485,7 @@ export function DetalleEstimacionPageClient() {
             role="dialog"
             aria-modal="true"
             aria-label="Autorizar y firmar estimación"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="max-h-[90vh] w-[95vw] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:w-full sm:max-w-md"
           >
             <div className="flex items-start justify-between gap-4">
               <div>

@@ -79,16 +79,17 @@ export function UsuariosTabla({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+      <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+      <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
         <thead className="bg-slate-50">
           <tr>
-            <th className="px-4 py-3 text-left font-medium text-slate-500">
+            <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
               Correo
             </th>
-            <th className="px-4 py-3 text-left font-medium text-slate-500">
+            <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
               Rol
             </th>
-            <th className="px-4 py-3 text-left font-medium text-slate-500">
+            <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-500">
               Estado
             </th>
           </tr>
@@ -164,6 +165,7 @@ export function UsuariosTabla({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

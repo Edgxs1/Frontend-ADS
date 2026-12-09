@@ -200,7 +200,7 @@ function PanelEjecutivoDirectivo({ panel, fechaCorte }: { panel: PanelEjecutivo;
 
       {panel.radar.incidencias.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
+          <table className="min-w-[680px] text-left text-sm">
             <thead><tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><th className="py-2 pr-3">Tipo</th><th className="py-2 pr-3">Estado</th><th className="py-2 pr-3">Fecha</th><th className="py-2">Descripción</th></tr></thead>
             <tbody>
               {panel.radar.incidencias.map((inc) => (

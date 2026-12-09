@@ -230,7 +230,7 @@ export function RecursosCatalogo({ idObra }: RecursosCatalogoProps) {
 
       {puedeGestionarRecursos && mostrarModal ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+          <div className="max-h-[90vh] w-[95vw] overflow-y-auto sm:w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
             <h2 className="text-lg font-semibold text-slate-900">Agregar Recurso</h2>
             <div className="mt-4 space-y-3">
               <label className="block">

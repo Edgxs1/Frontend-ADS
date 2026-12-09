@@ -154,7 +154,7 @@ export function CaratulaEstimacion({
 
       {datos.mostrarSellos ? (
         <>
-          <footer className="caratula-firmas mt-6 grid grid-cols-1 gap-6 border-t-2 border-slate-800 pt-4 sm:grid-cols-3 print:grid-cols-3">
+          <footer className="caratula-firmas mt-6 grid grid-cols-1 items-stretch gap-4 border-t-2 border-slate-800 pt-4 md:grid-cols-2 xl:grid-cols-3 print:grid-cols-3">
             {datos.firmas.map((firma) => (
               <BloqueFirma key={firma.accion} firma={firma} />
             ))}
@@ -705,7 +705,7 @@ function BloqueLetras({ importeConLetra }: { importeConLetra: string }) {
 
 function BloqueFirma({ firma }: { firma: FirmaCaratula }) {
   return (
-    <div className="text-center">
+    <div className="flex h-full flex-col justify-between text-center">
       <div className="mb-2 h-14 border-b border-slate-400" />
       <p className="text-xs font-bold uppercase tracking-wide text-slate-900">
         {firma.accion}

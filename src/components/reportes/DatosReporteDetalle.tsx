@@ -266,13 +266,13 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         <h2 className="text-sm font-semibold text-slate-900">Recursos utilizados</h2>
         {Array.isArray(reporte.recursos_utilizados) && reporte.recursos_utilizados.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-4 py-2 text-left font-medium text-slate-500">Tipo</th>
-                  <th className="px-4 py-2 text-left font-medium text-slate-500">Descripción</th>
-                  <th className="px-4 py-2 text-left font-medium text-slate-500">Activo</th>
-                  <th className="px-4 py-2 text-left font-medium text-slate-500">Inactivo</th>
+                  <th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Tipo</th>
+                  <th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Descripción</th>
+                  <th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Activo</th>
+                  <th className="whitespace-nowrap px-4 py-2 text-left font-medium text-slate-500">Inactivo</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -294,8 +294,8 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         <h2 className="text-sm font-semibold text-slate-900">Condicionantes</h2>
         {Array.isArray(reporte.condicionantes) && reporte.condicionantes.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Condicionante</th><th className="px-3 py-2 text-left font-medium text-slate-500">Estatus</th><th className="px-3 py-2 text-left font-medium text-slate-500">Semáforo</th><th className="px-3 py-2 text-left font-medium text-slate-500">Frente</th></tr></thead>
+            <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Condicionante</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Estatus</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Semáforo</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Frente</th></tr></thead>
               <tbody className="divide-y divide-slate-100 bg-white">{reporte.condicionantes.map((c,idx)=><tr key={idx}><td className="px-3 py-1 text-slate-700">{c?.condicionante??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.estatus??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.semaforo??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.frente??"—"}</td></tr>)}</tbody>
             </table>
           </div>
@@ -306,8 +306,8 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         <h2 className="text-sm font-semibold text-slate-900">Problemática</h2>
         {Array.isArray(reporte.problematica) && reporte.problematica.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="px-3 py-2 text-left font-medium text-slate-500">Problemática</th><th className="px-3 py-2 text-left font-medium text-slate-500">Acciones a seguir</th><th className="px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="px-3 py-2 text-left font-medium text-slate-500">Solucionado</th></tr></thead>
+            <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Problemática</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Acciones a seguir</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Solucionado</th></tr></thead>
               <tbody className="divide-y divide-slate-100 bg-white">{reporte.problematica.map((p,idx)=><tr key={idx}><td className="px-3 py-1 text-slate-600">{p?.fecha??"—"}</td><td className="px-3 py-1 text-slate-700">{p?.problematica??"—"}</td><td className="px-3 py-1 text-slate-600">{p?.acciones_a_seguir??"—"}</td><td className="px-3 py-1 text-slate-600">{p?.status??"—"}</td><td className="px-3 py-1 text-slate-600">{p?.solucionado?"Sí":"No"}</td></tr>)}</tbody>
             </table>
           </div>
@@ -318,8 +318,8 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         <h2 className="text-sm font-semibold text-slate-900">Interferencias</h2>
         {Array.isArray(reporte.interferencias) && reporte.interferencias.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="px-3 py-2 text-left font-medium text-slate-500">Interferencia</th><th className="px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="px-3 py-2 text-left font-medium text-slate-500">Fecha de solución</th></tr></thead>
+            <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Interferencia</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Status</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Fecha de solución</th></tr></thead>
               <tbody className="divide-y divide-slate-100 bg-white">{reporte.interferencias.map((i,idx)=><tr key={idx}><td className="px-3 py-1 text-slate-600">{i?.fecha??"—"}</td><td className="px-3 py-1 text-slate-700">{i?.interferencia??"—"}</td><td className="px-3 py-1 text-slate-600">{i?.status??"—"}</td><td className="px-3 py-1 text-slate-600">{i?.fecha_solucion??"—"}</td></tr>)}</tbody>
             </table>
           </div>
@@ -330,8 +330,8 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
         <h2 className="text-sm font-semibold text-slate-900">Conceptos relevantes</h2>
         {Array.isArray(reporte.conceptos_relevantes) && reporte.conceptos_relevantes.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50"><tr><th className="px-3 py-2 text-left font-medium text-slate-500">Clave</th><th className="px-3 py-2 text-left font-medium text-slate-500">Concepto</th><th className="px-3 py-2 text-left font-medium text-slate-500">F. Inicio</th><th className="px-3 py-2 text-left font-medium text-slate-500">F. Término</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Proyecto</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Acumulada</th><th className="px-3 py-2 text-left font-medium text-slate-500">Cant. Adicional</th><th className="px-3 py-2 text-left font-medium text-slate-500">Unidad</th></tr></thead>
+            <table className="min-w-[680px] divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50"><tr><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Clave</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Concepto</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">F. Inicio</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">F. Término</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Proyecto</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Acumulada</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Cant. Adicional</th><th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Unidad</th></tr></thead>
               <tbody className="divide-y divide-slate-100 bg-white">{reporte.conceptos_relevantes.map((c,idx)=><tr key={idx}><td className="px-3 py-1 text-slate-700">{c?.clave??"—"}</td><td className="px-3 py-1 text-slate-700">{c?.concepto??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.fecha_inicio??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.fecha_termino??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.cantidad_proyecto??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.cantidad_acumulada??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.cantidad_adicional??"—"}</td><td className="px-3 py-1 text-slate-600">{c?.unidad??"—"}</td></tr>)}</tbody>
             </table>
           </div>

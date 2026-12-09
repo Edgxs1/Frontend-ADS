@@ -72,7 +72,7 @@ export function PartidaEditarDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="editar-partida-titulo"
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-lg"
+        className="max-h-[90vh] w-[95vw] overflow-y-auto sm:w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-lg"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

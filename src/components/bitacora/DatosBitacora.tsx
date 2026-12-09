@@ -337,7 +337,9 @@ export function DatosBitacora() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-900">
-                        {nota.creador_correo ?? "Autor desconocido"}
+                        {nota.creador_correo?.trim()
+                          ? nota.creador_correo
+                          : rol ?? "Sin autor registrado"}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {formatearFechaHora(nota.created_at)}
@@ -354,8 +356,8 @@ export function DatosBitacora() {
                     <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-500">
                       Firmas
                     </p>
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      <div className="flex h-full flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-start gap-2">
                           {firmadaPorSuperintendente ? (
                             <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -368,7 +370,7 @@ export function DatosBitacora() {
                               {firmadaPorSuperintendente ? "Firmado" : "Pendiente firma de Superintendente"}
                             </p>
                             {firmadaPorSuperintendente ? (
-                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello superintendente" sello={nota.firma_superintendente} metadatos={nota.metadatos_firmas?.superintendente ?? null} /></div>
+                              <div className="mt-2 flex flex-1 flex-col"><SelloDigitalDetalle titulo="Sello superintendente" sello={nota.firma_superintendente} metadatos={nota.metadatos_firmas?.superintendente ?? null} /></div>
                             ) : null}
                           </div>
                         </div>
@@ -382,7 +384,7 @@ export function DatosBitacora() {
                           </button>
                         ) : null}
                       </div>
-                      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                      <div className="flex h-full flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-start gap-2">
                           {firmadaPorSupervisor ? (
                             <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -395,7 +397,7 @@ export function DatosBitacora() {
                               {firmadaPorSupervisor ? "Firmado" : "Pendiente firma de Supervisor"}
                             </p>
                             {firmadaPorSupervisor ? (
-                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello supervisor" sello={nota.firma_supervisor} metadatos={nota.metadatos_firmas?.supervisor ?? null} /></div>
+                              <div className="mt-2 flex flex-1 flex-col"><SelloDigitalDetalle titulo="Sello supervisor" sello={nota.firma_supervisor} metadatos={nota.metadatos_firmas?.supervisor ?? null} /></div>
                             ) : null}
                           </div>
                         </div>
@@ -409,7 +411,7 @@ export function DatosBitacora() {
                           </button>
                         ) : null}
                       </div>
-                      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                      <div className="flex h-full flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
                         <div className="flex items-start gap-2">
                           {firmadaPorResidente ? (
                             <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -422,7 +424,7 @@ export function DatosBitacora() {
                               {firmadaPorResidente ? "Firmado" : "Pendiente firma de Residente"}
                             </p>
                             {firmadaPorResidente ? (
-                              <div className="mt-2"><SelloDigitalDetalle titulo="Sello residente" sello={nota.firma_residente} metadatos={nota.metadatos_firmas?.residente ?? null} /></div>
+                              <div className="mt-2 flex flex-1 flex-col"><SelloDigitalDetalle titulo="Sello residente" sello={nota.firma_residente} metadatos={nota.metadatos_firmas?.residente ?? null} /></div>
                             ) : null}
                           </div>
                         </div>
@@ -526,7 +528,7 @@ export function DatosBitacora() {
             role="dialog"
             aria-modal="true"
             aria-label="Firmar nota"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="max-h-[90vh] w-[95vw] overflow-y-auto sm:w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
