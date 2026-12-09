@@ -104,7 +104,8 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
     }
   };
 
-  const esActiva = (a: AsignacionObra) => a.activo === true;
+  const esActiva = (a: AsignacionObra) =>
+    a.activo === true || (a.estado === "ACTIVO" && !a.fecha_fin);
 
   const handleDesvincular = async (idUsuario: string) => {
     setDesvinculando(idUsuario);
@@ -255,7 +256,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
                     <td className="px-4 py-3 text-slate-600">
                       {activa ? "Vigente" : formatearFecha(asignacion.fecha_fin)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       {activa ? (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -264,7 +265,7 @@ export function AsignacionesObra({ obra }: AsignacionesObraProps) {
                             variant="ghost"
                             size="sm"
                             disabled={desvinculando === asignacion.id_usuario}
-                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                            className="whitespace-nowrap text-red-600 hover:bg-red-50 hover:text-red-700"
                           >
                             {desvinculando === asignacion.id_usuario ? (
                               <Loader2
