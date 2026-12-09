@@ -33,9 +33,20 @@ export function FotosUpload({
     async (archivos: FileList) => {
       setError(null);
 
-      const lista = Array.from(archivos);
+      const limpiarInput = () => {
+        if (inputRef.current) inputRef.current.value = "";
+      };
+
+      const vistas = new Set<string>();
+      const lista = Array.from(archivos).filter((file) => {
+        const clave = `${file.name}-${file.size}-${file.lastModified}`;
+        if (vistas.has(clave)) return false;
+        vistas.add(clave);
+        return true;
+      });
 
       if (lista.length === 0) {
+        limpiarInput();
         return;
       }
 
@@ -46,12 +57,15 @@ export function FotosUpload({
       });
       if (invalidos.length > 0) {
         setError(MENSAJE_TIPO);
-        if (inputRef.current) inputRef.current.value = "";
+        limpiarInput();
         return;
       }
 
       if (fotosActuales + lista.length > MAX_FOTOS) {
-        setError(`Un reporte admite un máximo de ${MAX_FOTOS} fotos.`);
+        setError(
+          `El reporte admite un máximo de ${MAX_FOTOS} fotos. Tienes ${fotosActuales} cargada(s) y seleccionaste ${lista.length}.`,
+        );
+        limpiarInput();
         return;
       }
 
@@ -59,6 +73,7 @@ export function FotosUpload({
 
       if (demasiadoGrande) {
         setError(`"${demasiadoGrande.name}" supera el límite de ${MAX_MB} MB.`);
+        limpiarInput();
         return;
       }
 
@@ -94,7 +109,8 @@ export function FotosUpload({
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-slate-900">Adjuntar evidencia fotográfica</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Puedes adjuntar hasta {MAX_FOTOS} imágenes (máx. {MAX_MB} MB cada una). Te quedan{" "}
+        {fotosActuales} / {MAX_FOTOS} fotografías cargadas · Puedes adjuntar
+        hasta {MAX_FOTOS} imágenes (máx. {MAX_MB} MB cada una). Te quedan{" "}
         {restantes}.
       </p>
 

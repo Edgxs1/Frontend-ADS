@@ -411,8 +411,17 @@ export function ReporteFormulario({
       return TIPOS_FOTO.includes(archivo.type) && extOk;
     };
 
-    const candidatas = archivos.filter(esValida);
-    const formatosInvalidos = archivos.filter((archivo) => !esValida(archivo));
+    const clavesYaSeleccionadas = new Set(
+      fotos.map((foto) => `${foto.archivo.name}-${foto.archivo.size}-${foto.archivo.lastModified}`),
+    );
+    const sinDuplicados = archivos.filter((archivo) => {
+      const clave = `${archivo.name}-${archivo.size}-${archivo.lastModified}`;
+      if (clavesYaSeleccionadas.has(clave)) return false;
+      clavesYaSeleccionadas.add(clave);
+      return true;
+    });
+    const candidatas = sinDuplicados.filter(esValida);
+    const formatosInvalidos = sinDuplicados.filter((archivo) => !esValida(archivo));
 
     if (formatosInvalidos.length > 0) {
       setErrorFotos(

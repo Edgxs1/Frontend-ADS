@@ -241,7 +241,14 @@ export function DatosReporteDetalle({ idReporte }: DatosReporteDetalleProps) {
           onSubidas={(nuevas) => {
             setDatos((prev) => {
               if (!prev || prev.idReporte !== reporte.id_reporte) return prev;
-              return { ...prev, fotos: [...prev.fotos, ...nuevas] };
+              const idsPrevios = new Set(prev.fotos.map((f) => f.id_foto));
+              return {
+                ...prev,
+                fotos: [
+                  ...prev.fotos,
+                  ...nuevas.filter((f) => !idsPrevios.has(f.id_foto)),
+                ],
+              };
             });
           }}
         />
