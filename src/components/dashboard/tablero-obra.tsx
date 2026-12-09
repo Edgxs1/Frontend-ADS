@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarClock, CircleDollarSign, ShieldAlert, TrendingUp } from "lucide-react";
 import {
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -135,6 +138,35 @@ function TarjetaAvanceF4502({
       <p className="mt-1 text-sm text-slate-500">{detalle}</p>
       {alerta ? <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-amber-800"><AlertTriangle className="h-3.5 w-3.5" /> Desviación relevante detectada</p> : null}
     </article>
+  );
+}
+
+function GraficaPastelFinanciera({ datos }: { datos: DashboardIndicadores }) {
+  const recursos = datos.recursos_financieros;
+  const crudo = [
+    { nombre: "Ejercido aprobado", valor: recursos?.ejercido_aprobado ?? datos.monto_ejercido_aprobado ?? 0, color: "#059669" },
+    { nombre: "En trámite", valor: recursos?.en_tramite_revision ?? datos.monto_en_tramite_revision ?? 0, color: "#0284c7" },
+    { nombre: "Saldo por ejercer", valor: recursos?.saldo_contractual_por_ejercer ?? 0, color: "#94a3b8" },
+    { nombre: "Retenciones", valor: recursos?.retenciones_acumuladas ?? recursos?.retenciones ?? 0, color: "#d97706" },
+  ];
+  const filtrados = crudo.filter((d) => d.valor > 0);
+  if (filtrados.length === 0) {
+    return <EstadoVacio titulo="Sin distribución financiera" descripcion="Aún no hay montos aprobados, en trámite o retenidos para graficar." className="py-8" />;
+  }
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Tooltip formatter={(value) => formatearMonedaMXN(Number(value ?? 0))} />
+          <Legend />
+          <Pie data={filtrados} dataKey="valor" nameKey="nombre" cx="50%" cy="50%" outerRadius={78} label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(1)}%`}>
+            {filtrados.map((d) => (
+              <Cell key={d.nombre} fill={d.color} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -347,6 +379,10 @@ export function TableroObra({ idObra, nombreObra, rol }: Props) {
             <BarraRecurso etiqueta="En trámite (revisión)" valor={datos.recursos_financieros.en_tramite_revision} total={totalRecursos} color="bg-sky-500" />
             <BarraRecurso etiqueta="Saldo por ejercer" valor={datos.recursos_financieros.saldo_contractual_por_ejercer} total={totalRecursos} color="bg-slate-300" />
             <BarraRecurso etiqueta="Retenciones acumuladas" valor={datos.recursos_financieros.retenciones_acumuladas} total={totalRecursos} color="bg-amber-500" />
+          </div>
+          <div className="mt-5">
+            <p className="text-sm font-medium text-slate-700">Distribución (pastel)</p>
+            <GraficaPastelFinanciera datos={datos} />
           </div>
           <dl className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm">
             <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Ejercido total</dt><dd className="font-semibold text-slate-900">{formatearMonedaMXN(datos.importe_ejecutado)}</dd></div>
