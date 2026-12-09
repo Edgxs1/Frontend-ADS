@@ -69,6 +69,7 @@ export interface PanelEjecutivo {
 }
 
 export interface DashboardIndicadores {
+  avance_general: number;
   avance_fisico_real: number;
   avance_fisico_programado: number;
   avance_financiero_real: number;

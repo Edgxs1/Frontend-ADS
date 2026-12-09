@@ -332,7 +332,7 @@ export function TableroObra({ idObra, nombreObra, rol }: Props) {
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Indicador titulo="Avance físico real" valor={formatearPorcentaje(datos.avance_fisico_real)} detalle={`Monetizado: ${formatearMonedaMXN(datos.importe_fisico_monetizado)}`} icono={<TrendingUp className="h-5 w-5" />} />
+        <Indicador titulo="Avance General" valor={formatearPorcentaje(datos.avance_general ?? datos.avance_fisico_real)} detalle={`Avance físico real: ${formatearPorcentaje(datos.avance_fisico_real)} · Monetizado: ${formatearMonedaMXN(datos.importe_fisico_monetizado)}`} icono={<TrendingUp className="h-5 w-5" />} />
         <Indicador titulo="Avance financiero" valor={formatearPorcentaje(datos.avance_financiero_real)} detalle={`Aprobado ${formatearMonedaMXN(datos.monto_ejercido_aprobado)} · En trámite ${formatearMonedaMXN(datos.monto_en_tramite_revision)}`} icono={<CircleDollarSign className="h-5 w-5" />} />
         <Indicador titulo="Avance de tiempo" valor={formatearPorcentaje(datos.avance_tiempo)} detalle="Según vigencia contractual (con adendas de tiempo)" icono={<CalendarClock className="h-5 w-5" />} />
         <Indicador titulo="Monto contractual vigente" valor={formatearMonedaMXN(datos.monto_contractual_vigente_sin_iva)} detalle={`Base ${formatearMonedaMXN(datos.importe_contrato_base)} · Adendas ${formatearMonedaMXN(datos.importe_adendas_vigentes)} · Con IVA ${formatearMonedaMXN(datos.monto_contractual_vigente_con_iva)}`} icono={<CircleDollarSign className="h-5 w-5" />} />

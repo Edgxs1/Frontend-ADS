@@ -72,6 +72,7 @@ export const dashboardService = {
 
     const contadores = data.contadores ?? ({} as DashboardIndicadores["contadores"]);
     const normalizado: DashboardIndicadores = {
+      avance_general: numeroSeguro(data.avance_general, numeroSeguro(data.avance_fisico_real, fisico.porcentaje)),
       avance_fisico_real: numeroSeguro(data.avance_fisico_real, fisico.porcentaje),
       avance_fisico_programado: numeroSeguro(data.avance_fisico_programado, 0),
       avance_financiero_real: numeroSeguro(data.avance_financiero_real, financiero.porcentaje),
