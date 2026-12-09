@@ -1,4 +1,5 @@
 "use client";
+import { traducirMensajeError } from "@/lib/api";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -39,7 +40,10 @@ export default function ResetPasswordPage() {
 
       if (!response.ok) {
         setMensajeError(
-          body?.error?.message ?? "No se pudo enviar el enlace de recuperación.",
+          traducirMensajeError(
+            body?.error?.message ??
+              "No se pudo enviar el enlace de recuperación.",
+          ),
         );
         return;
       }

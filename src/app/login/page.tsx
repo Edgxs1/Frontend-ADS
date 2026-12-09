@@ -13,6 +13,7 @@ import {
   Mail,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { traducirMensajeError } from "@/lib/api";
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
@@ -60,7 +61,11 @@ export default function LoginPage() {
       const body = await response.json().catch(() => null);
 
       if (!response.ok || !body?.data) {
-        setMensajeError(body?.error?.message ?? "Credenciales inválidas.");
+        setMensajeError(
+          traducirMensajeError(
+            body?.error?.message ?? "Correo electrónico o contraseña incorrectos.",
+          ),
+        );
         return;
       }
 
