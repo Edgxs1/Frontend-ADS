@@ -5,7 +5,11 @@ export interface MetadatoFirma {
   cadena_original?: string;
   no_certificado?: string;
   timestamp_sellado?: string;
+  hash_contenido?: string;
   algoritmo?: string;
+  id_usuario?: string;
+  nombre?: string;
+  rol?: string;
   firmante?: { id_usuario?: string; nombre?: string; rol?: string };
 }
 

@@ -9,7 +9,11 @@ type MetadatosFirma = {
   cadena_original?: string;
   no_certificado?: string;
   timestamp_sellado?: string;
+  hash_contenido?: string;
   algoritmo?: string;
+  id_usuario?: string;
+  nombre?: string;
+  rol?: string;
   firmante?: { nombre?: string; rol?: string; id_usuario?: string };
 };
 
@@ -54,7 +58,7 @@ export function SelloDigitalDetalle({ titulo, sello, metadatos }: Props) {
       <p className="mt-1 break-all text-slate-600"><span className="text-slate-400">Sello:</span> {selloMostrar}</p>
       {metadatos?.no_certificado && <p className="text-slate-600"><span className="text-slate-400">No. certificado:</span> {metadatos.no_certificado}</p>}
       {metadatos?.timestamp_sellado && <p className="text-slate-600"><span className="text-slate-400">Fecha/hora (CDMX):</span> {formatearFechaHora(metadatos.timestamp_sellado)}</p>}
-      {metadatos?.firmante?.nombre && <p className="text-slate-600"><span className="text-slate-400">Firmante:</span> {metadatos.firmante.nombre} {metadatos.firmante.rol ? `(${metadatos.firmante.rol})` : ""}</p>}
+      {(metadatos?.firmante?.nombre ?? metadatos?.nombre) && <p className="text-slate-600"><span className="text-slate-400">Firmante:</span> {metadatos?.firmante?.nombre ?? metadatos?.nombre} {((metadatos?.firmante?.rol ?? metadatos?.rol)) ? `(${metadatos?.firmante?.rol ?? metadatos?.rol})` : ""}</p>}
       {cadena && <p className="mt-1 break-all text-slate-500"><span className="text-slate-400">Cadena original:</span> {cadena}</p>}
       {puedeVerificar && (
         <div className="mt-2 flex items-center gap-2">
@@ -64,7 +68,7 @@ export function SelloDigitalDetalle({ titulo, sello, metadatos }: Props) {
             disabled={estado === "loading"}
             className="rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            {estado === "loading" ? "Verificando..." : "Verificar sello"}
+            {estado === "loading" ? "Verificando..." : "Verificar autenticidad"}
           </button>
           {estado === "ok" && <span className="text-emerald-700">Sello válido</span>}
           {estado === "bad" && <span className="text-red-700">Sello inválido{motivo ? ` (${motivo})` : ""}</span>}
