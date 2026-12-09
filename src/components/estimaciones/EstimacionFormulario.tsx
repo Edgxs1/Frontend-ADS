@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatearMoneda } from "@/lib/format";
+import { mensajeErrorRFC } from "@/lib/rfc.validator";
 import {
   MENSAJE_TRASLADO,
   TIPO_CATALOGO_POR_ESTIMACION,
@@ -64,7 +65,18 @@ const metadataSchema = z.object({
   anticipo_total: z.string().trim().max(255).optional(),
   numero_contrato: z.string().max(100).optional(),
   fecha_contrato: fechaOpcionalSchema,
-  rfc_contratista: z.string().trim().max(20).optional(),
+  rfc_contratista: z
+    .string()
+    .trim()
+    .max(13, "Máximo 13 caracteres")
+    .transform((valor) => valor.toUpperCase())
+    .superRefine((valor, ctx) => {
+      const mensaje = mensajeErrorRFC(valor);
+      if (mensaje) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: mensaje });
+      }
+    })
+    .optional(),
   registro_iva: z.string().trim().max(50).optional(),
   registro_cmic: z.string().trim().max(50).optional(),
   registro_gacm: z.string().trim().max(50).optional(),
@@ -944,7 +956,20 @@ export function EstimacionFormulario({
           >
             <Input
               id="rfc_contratista"
-              {...register("metadata_caratula.rfc_contratista")}
+              maxLength={13}
+              autoCapitalize="characters"
+              spellCheck={false}
+              onInput={(evento) => {
+                evento.currentTarget.value = evento.currentTarget.value
+                  .toUpperCase()
+                  .replace(/\s/g, "");
+              }}
+              {...register("metadata_caratula.rfc_contratista", {
+                setValueAs: (valor) =>
+                  typeof valor === "string"
+                    ? valor.toUpperCase().replace(/\s/g, "")
+                    : valor,
+              })}
             />
           </Campo>
 

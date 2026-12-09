@@ -10,17 +10,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSupabaseSession } from "@/providers/supabase-provider";
 import { actualizarPerfil } from "@/services/usuario";
-
-const RFC_REGEX =
-  /^([A-ZÑ&]{3,4})\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z0-9]{3}$/i;
+import { validarRFC } from "@/lib/rfc.validator";
 
 const perfilSchema = z.object({
   rfc: z
     .string()
     .trim()
-    .min(12, "El RFC debe tener 12 o 13 caracteres")
-    .max(13, "El RFC debe tener 12 o 13 caracteres")
-    .regex(RFC_REGEX, "El RFC no tiene un formato válido"),
+    .transform((valor) => valor.toUpperCase())
+    .superRefine((valor, ctx) => {
+      const resultado = validarRFC(valor);
+      if (!resultado.valido) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: resultado.mensaje });
+      }
+    }),
   telefono: z
     .string()
     .trim()
@@ -79,11 +81,22 @@ export function FormularioInformacionPersonal() {
           <Label htmlFor="rfc">RFC</Label>
           <Input
             id="rfc"
-            placeholder="XAXX010101000"
+            placeholder="GODE561231GR8"
             autoCapitalize="characters"
             spellCheck={false}
+            maxLength={13}
             disabled={isSubmitting}
-            {...register("rfc")}
+            onInput={(evento) => {
+              evento.currentTarget.value = evento.currentTarget.value
+                .toUpperCase()
+                .replace(/\s/g, "");
+            }}
+            {...register("rfc", {
+              setValueAs: (valor) =>
+                typeof valor === "string"
+                  ? valor.toUpperCase().replace(/\s/g, "")
+                  : valor,
+            })}
           />
           <p className="mt-1 text-xs text-slate-500">
             12 caracteres para persona moral o 13 para persona física.

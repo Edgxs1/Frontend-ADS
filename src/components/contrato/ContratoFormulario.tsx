@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { registrarContrato } from "@/services/contrato";
+import { validarRFC } from "@/lib/rfc.validator";
 import type { ContratoConContratista, RegistrarContratoInput } from "@/types";
 
 const esquemaContrato = z.object({
@@ -17,7 +18,20 @@ const esquemaContrato = z.object({
   importe_contrato: z.number("Requerido").positive("Debe ser mayor a 0"),
   contratista: z.object({
     razon_social: z.string().trim().min(1, "Requerido").max(200, "Máximo 200 caracteres"),
-    rfc: z.string().trim().min(1, "Requerido").max(13, "Máximo 13 caracteres"),
+    rfc: z
+      .string()
+      .trim()
+      .transform((valor) => valor.toUpperCase())
+      .superRefine((valor, ctx) => {
+        if (!valor) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Requerido" });
+          return;
+        }
+        const resultado = validarRFC(valor);
+        if (!resultado.valido) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: resultado.mensaje });
+        }
+      }),
     registro_iva: z.string().trim().min(1, "Requerido").max(50, "Máximo 50 caracteres"),
     registro_cmic: z.string().trim().min(1, "Requerido").max(50, "Máximo 50 caracteres"),
     registro_gacm: z.string().trim().min(1, "Requerido").max(50, "Máximo 50 caracteres"),
@@ -168,7 +182,20 @@ export function ContratoFormulario({ idObra, onRegistrado }: ContratoFormularioP
             <Campo
               etiqueta="RFC"
               error={errors.contratista?.rfc?.message}
-              {...register("contratista.rfc")}
+              maxLength={13}
+              autoCapitalize="characters"
+              spellCheck={false}
+              onInput={(evento) => {
+                evento.currentTarget.value = evento.currentTarget.value
+                  .toUpperCase()
+                  .replace(/\s/g, "");
+              }}
+              {...register("contratista.rfc", {
+                setValueAs: (valor) =>
+                  typeof valor === "string"
+                    ? valor.toUpperCase().replace(/\s/g, "")
+                    : valor,
+              })}
             />
             <Campo
               etiqueta="Registro IVA"
