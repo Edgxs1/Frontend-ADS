@@ -14,6 +14,11 @@ export async function getPendientes(idObra?: string): Promise<TareaPendiente[]> 
     );
   }
 
-  const body = (await response.json()) as { data: TareaPendiente[] };
-  return body.data ?? [];
+  const body = (await response.json().catch(() => null)) as {
+    data?: TareaPendiente[] | { pendientes?: TareaPendiente[] };
+  } | null;
+  const crudo = body?.data;
+  if (Array.isArray(crudo)) return crudo;
+  if (crudo && Array.isArray(crudo.pendientes)) return crudo.pendientes;
+  return [];
 }

@@ -48,7 +48,7 @@ export function BandejaPendientes() {
   const cargar = useCallback(async () => {
     try {
       const lista = await getPendientes(idObraFiltro);
-      setTareas(lista);
+      setTareas(Array.isArray(lista) ? lista : []);
       setError(null);
     } catch (err: unknown) {
       setError(
@@ -69,7 +69,7 @@ export function BandejaPendientes() {
       try {
         const lista = await getPendientes(idObraFiltro);
         if (!activo) return;
-        setTareas(lista);
+        setTareas(Array.isArray(lista) ? lista : []);
         setError(null);
       } catch (err: unknown) {
         if (!activo) return;
@@ -109,7 +109,7 @@ export function BandejaPendientes() {
 
   const resumen = useMemo(() => {
     const conteo: Record<TipoPendiente, number> = { estimacion: 0, bitacora: 0, reporte: 0 };
-    for (const tarea of tareas) conteo[tarea.tipo] += 1;
+    for (const tarea of Array.isArray(tareas) ? tareas : []) conteo[tarea.tipo] = (conteo[tarea.tipo] ?? 0) + 1;
     return conteo;
   }, [tareas]);
 

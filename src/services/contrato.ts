@@ -16,20 +16,23 @@ async function leerMensajeError(
 export async function getContrato(
   idObra: string,
 ): Promise<ContratoConContratista | null> {
-  const response = await apiFetch(`/api/v1/obras/${idObra}/contrato`);
+  try {
+    const response = await apiFetch(`/api/v1/obras/${idObra}/contrato`);
 
-  if (response.status === 404) {
-    return null;
+    if (!response.ok) {
+      throw new Error(
+        await leerMensajeError(response, "No se pudo obtener el contrato."),
+      );
+    }
+
+    const body = (await response.json()) as { data: ContratoConContratista };
+    return body.data ?? null;
+  } catch (err) {
+    if ((err as { status?: number })?.status === 404) {
+      return null;
+    }
+    throw err;
   }
-
-  if (!response.ok) {
-    throw new Error(
-      await leerMensajeError(response, "No se pudo obtener el contrato."),
-    );
-  }
-
-  const body = (await response.json()) as { data: ContratoConContratista };
-  return body.data;
 }
 
 export async function registrarContrato(

@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
+).replace(/\/+$/, "");
 
 export async function apiFetch(
   path: string,
@@ -18,7 +20,8 @@ export async function apiFetch(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const ruta = path.startsWith("/") ? path : `/${path}`;
+  const response = await fetch(`${API_URL}${ruta}`, { ...options, headers });
 
   if (response.status === 401 || response.status === 403) {
     const copia = response.clone();
@@ -33,6 +36,27 @@ export async function apiFetch(
         window.location.replace("/login?motivo=desactivada");
       }
     }
+  }
+
+  if (response.status >= 400) {
+    const mensaje = await leerMensajeError(
+      response.clone(),
+      `Error ${response.status} al llamar a la API.`,
+    );
+    const error = new Error(mensaje) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
+
+  const cuerpo = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { success?: boolean; error?: { message?: string } } | null;
+  if (cuerpo && cuerpo.success === false) {
+    const mensaje = cuerpo.error?.message ?? "Error al llamar a la API.";
+    const error = new Error(mensaje) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
 
   return response;

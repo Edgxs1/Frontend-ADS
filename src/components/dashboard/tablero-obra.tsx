@@ -358,18 +358,18 @@ export function TableroObra({ idObra, nombreObra, rol }: Props) {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Reportes diarios</p>
-          <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">{datos.contadores.reportes_diarios.validados}</span> validados · <span className="font-semibold text-slate-900">{datos.contadores.reportes_diarios.por_revisar}</span> por revisar</p>
+          <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">{datos?.contadores?.reportes_diarios?.validados ?? 0}</span> validados · <span className="font-semibold text-slate-900">{datos?.contadores?.reportes_diarios?.por_revisar ?? 0}</span> por revisar</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Notas de bitácora</p>
-          <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">{datos.contadores.notas_bitacora.firmadas}</span> firmadas · <span className="font-semibold text-slate-900">{datos.contadores.notas_bitacora.pendientes_firma}</span> pendientes</p>
+          <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">{datos?.contadores?.notas_bitacora?.firmadas ?? 0}</span> firmadas · <span className="font-semibold text-slate-900">{datos?.contadores?.notas_bitacora?.pendientes_firma ?? 0}</span> pendientes</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Estimaciones por estatus</p>
           <p className="mt-2 text-sm text-slate-700">
-            {Object.keys(datos.contadores.estimaciones).length === 0
+            {Object.keys(datos?.contadores?.estimaciones ?? {}).length === 0
               ? "Sin estimaciones"
-              : Object.entries(datos.contadores.estimaciones).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+              : Object.entries(datos?.contadores?.estimaciones ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")}
           </p>
         </div>
       </div>
